@@ -1,0 +1,39 @@
+{
+  "name": "Kubebuilder DevContainer",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers-extra/features/mise:1": {}
+  },
+
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.shell.linux": "/bin/bash"
+      },
+      "extensions": [
+        "ms-kubernetes-tools.vscode-kubernetes-tools",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  },
+
+  "onCreateCommand": "mise trust && mise install && echo 'eval \"$(mise activate bash)\"' >> ~/.bashrc",
+  "postCreateCommand": "bash -c 'eval \"$(mise activate bash)\" && mkdir -p ~/.kube && kind get kubeconfig --name kind > ~/.kube/config 2>/dev/null || true'",
+
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    "GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}",
+    "LC_ALL": "en_US.UTF-8",
+    "TZ": "Asia/Taipei"
+  },
+
+  "mounts": [
+    "source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
+    "source=${localEnv:HOME}/.gitconfig,target=/home/vscode/.gitconfig,type=bind,consistency=cached",
+    "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached"
+  ],
+
+  "remoteUser": "vscode"
+}

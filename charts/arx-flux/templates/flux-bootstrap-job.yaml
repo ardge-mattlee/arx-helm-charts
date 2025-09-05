@@ -1,0 +1,67 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "arx-flux.fullname" . }}-flux-bootstrap
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-flux.fluxBootstrapLabels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  ttlSecondsAfterFinished: 600
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        {{- include "arx-flux.fluxBootstrapSelectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "arx-flux.fullname" . }}-flux-bootstrap
+      containers:
+      - name: flux-bootstrap
+        image: {{ .Values.flux.image.repository }}:{{ .Values.flux.image.tag }}
+        command:
+        - sh
+        - -c
+        - |
+          echo "🔍 Waiting for Git Server to be ready..."
+          until nc -z {{ include "arx-flux.fullname" . }}-git-server.{{ .Release.Namespace }}.svc.cluster.local 22; do
+            echo "⏳ Git Server not ready, waiting..."
+            sleep 5
+          done
+          echo "✅ Git Server is ready!"
+          
+          echo "🚀 Starting Flux Bootstrap..."
+          flux bootstrap git \
+            --url={{ include "arx-flux.gitRepositoryUrl" . }} \
+            --branch=main \
+            --private-key-file=/ssh/identity \
+            --path=clusters \
+            --author-name="Platform Bot" \
+            --author-email="bot@arx.ardge.com" \
+            --silent
+          
+          echo "🎉 Flux Bootstrap completed successfully!"
+        volumeMounts:
+        - name: ssh-key
+          mountPath: /ssh
+          readOnly: true
+        env:
+        - name: GIT_SSH_COMMAND
+          value: "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+      volumes:
+      - name: ssh-key
+        secret:
+          secretName: arx-flux-system
+          defaultMode: 0644
+      restartPolicy: Never

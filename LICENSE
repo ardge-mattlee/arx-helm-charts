@@ -1,0 +1,62 @@
+PROPRIETARY LICENSE
+
+Copyright (c) 2025 ARDGE Inc. All rights reserved.
+
+This software and associated documentation files (the "Software") are proprietary 
+to ARDGE Inc. and are protected by copyright law and international treaties.
+
+RESTRICTIONS:
+- You may not copy, modify, distribute, or create derivative works of the Software
+- You may not reverse engineer, decompile, or disassemble the Software
+- You may not rent, lease, lend, sell, redistribute, or sublicense the Software
+- You may not remove or alter any proprietary notices or labels on the Software
+
+PERMITTED USE:
+This Software is licensed, not sold, under the following terms:
+
+1. ARDGE Inc. employees and authorized contractors:
+   - Full development and maintenance rights for ARDGE Inc. business purposes only
+   - May not use, copy, or distribute the Software for personal or third-party purposes
+   - Confidentiality obligations survive termination of employment or contract
+   - Violation may result in legal action and damages
+
+2. Licensed End Users: Operational use rights as authorized through:
+   a) Embedded use in ARDGE Inc. hardware products
+   b) Standalone software licensing agreements
+   c) OEM and distribution partnerships
+   d) Other commercial licensing arrangements
+   
+   Licensed End Users may:
+   - Use the Software in accordance with their specific licensing agreement
+   - May not reverse engineer, decompile, or create derivative works
+   - May not redistribute or sublicense without explicit written permission
+
+3. All other uses require separate written authorization from ARDGE Inc.
+
+TERMINATION:
+This license is effective until terminated. Your rights under this license will 
+terminate automatically without notice if you fail to comply with any term(s) 
+of this license.
+
+CONFIDENTIALITY:
+This Software contains trade secrets, proprietary algorithms, and confidential 
+business information of ARDGE Inc. All users must:
+- Maintain strict confidentiality regarding the Software's technical details
+- Not disclose, discuss, or share technical information with competitors or unauthorized parties
+- Use appropriate security measures to protect against unauthorized access
+- Report any suspected security breaches or unauthorized disclosure immediately
+
+DISCLAIMER OF WARRANTIES:
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL
+ARDGE INC. BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+ENFORCEMENT:
+ARDGE Inc. reserves the right to audit compliance with this license and may 
+pursue all available legal remedies, including injunctive relief and monetary 
+damages, for any violation of these terms.
+
+For licensing inquiries, contact: legal@ardge.com

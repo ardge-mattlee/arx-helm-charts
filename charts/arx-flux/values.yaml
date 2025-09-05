@@ -1,0 +1,50 @@
+# Default values for arx-flux
+# This chart deploys Flux GitOps with an internal Git server
+
+# Container registry configuration for pulling private images
+imageRegistry:
+  # Registry URL (e.g., ghcr.io, docker.io, quay.io)
+  url: "ghcr.io"
+  # Registry credentials (leave empty for public images)
+  username: ""
+  password: ""
+
+# Git server configuration
+gitServer:
+  image:
+    repository: ghcr.io/ardge-labs/arx-git-server
+    tag: "1.0.0"
+  
+  # Resource requirements
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+  
+  # Storage configuration
+  storage:
+    size: "1Gi"
+    storageClassName: ""  # Use default storage class
+  
+  # HTTP authentication (for debugging/web interface)
+  http:
+    enabled: false
+    auth:
+      # Leave empty to auto-generate random credentials
+      username: ""
+      password: ""
+
+# Flux bootstrap configuration
+flux:
+  image:
+    repository: ghcr.io/fluxcd/flux-cli
+    tag: "v2.6.4"
+
+# kubectl image for jobs
+kubectl:
+  image:
+    repository: bitnami/kubectl
+    tag: "1.33.4"

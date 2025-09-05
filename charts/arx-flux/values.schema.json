@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Values",
+  "type": "object",
+  "properties": {
+    "imageRegistry": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "Container registry URL",
+          "pattern": "^[a-z0-9][a-z0-9-.]+(:[0-9]+)?$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Registry username"
+        },
+        "password": {
+          "type": "string",
+          "description": "Registry password"
+        }
+      },
+      "required": ["url"]
+    },
+    "gitServer": {
+      "type": "object",
+      "required": ["image", "storage"],
+      "properties": {
+        "image": {
+          "type": "object",
+          "required": ["repository", "tag"],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "pattern": "^[a-z0-9-_/.]+$"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(Mi|Gi)$"
+                },
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(m)?$"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(Mi|Gi)$"
+                },
+                "cpu": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(m)?$"
+                }
+              }
+            }
+          }
+        },
+        "storage": {
+          "type": "object",
+          "required": ["size"],
+          "properties": {
+            "size": {
+              "type": "string",
+              "pattern": "^[0-9]+(Gi|Mi)$"
+            },
+            "storageClassName": {
+              "type": "string"
+            }
+          }
+        },
+        "http": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "auth": {
+              "type": "object",
+              "properties": {
+                "username": {
+                  "type": "string"
+                },
+                "password": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "flux": {
+      "type": "object",
+      "required": ["image"],
+      "properties": {
+        "image": {
+          "type": "object",
+          "required": ["repository", "tag"],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "pattern": "^[a-z0-9-_/.]+$"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "kubectl": {
+      "type": "object",
+      "required": ["image"],
+      "properties": {
+        "image": {
+          "type": "object",
+          "required": ["repository", "tag"],
+          "properties": {
+            "repository": {
+              "type": "string",
+              "pattern": "^[a-z0-9-_/.]+$"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

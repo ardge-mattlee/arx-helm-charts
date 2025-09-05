@@ -1,0 +1,77 @@
+# SSH Key Generation Job
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "arx-flux.fullname" . }}-ssh-keygen
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-flux.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ssh-keygen
+  annotations:
+    "helm.sh/hook": pre-install
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        {{- include "arx-flux.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ssh-keygen
+    spec:
+      serviceAccountName: {{ include "arx-flux.fullname" . }}-ssh-keygen
+      restartPolicy: Never
+      {{- if and .Values.imageRegistry.username .Values.imageRegistry.password }}
+      imagePullSecrets:
+      - name: registry-secret
+      {{- end }}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      volumes:
+      - name: shared-data
+        emptyDir: {}
+      initContainers:
+      - name: ssh-keygen
+        image: {{ .Values.gitServer.image.repository }}:{{ .Values.gitServer.image.tag }}
+        command:
+        - sh
+        - -c
+        - |
+          # Generate SSH key pair
+          ssh-keygen -t ed25519 -C "flux-gitops" -f /shared/ssh-private-key -N ""
+          
+          echo "SSH key generation completed"
+        volumeMounts:
+        - name: shared-data
+          mountPath: /shared
+      containers:
+      - name: kubectl
+        image: {{ .Values.kubectl.image.repository }}:{{ .Values.kubectl.image.tag }}
+        command:
+        - sh
+        - -c
+        - |
+          # Create SSH secret for Flux
+          kubectl create secret generic arx-flux-system \
+            --from-file=identity=/shared/ssh-private-key \
+            -n {{ .Release.Namespace }} \
+            --dry-run=client -o yaml | kubectl apply -f - || exit 1
+          
+          # Create Git server config secret with SSH public key
+          SSH_PUBLIC_KEY=$(cat /shared/ssh-private-key.pub)
+          kubectl create secret generic arx-git-server-config \
+            --from-literal=SSH_PUBLIC_KEYS="$SSH_PUBLIC_KEY" \
+            --from-literal=HTTP_ENABLED="{{ .Values.gitServer.http.enabled }}" \
+            --from-literal=HTTP_AUTH_USERNAME="{{ include "arx-flux.httpAuthUsername" . }}" \
+            --from-literal=HTTP_AUTH_PASSWORD="{{ include "arx-flux.httpAuthPassword" . }}" \
+            --from-literal=INITIAL_REPO_NAME="flux-manifests" \
+            --from-literal=INITIAL_REPO_DESC="Flux GitOps manifests repository" \
+            -n {{ .Release.Namespace }} \
+            --dry-run=client -o yaml | kubectl apply -f - || exit 1
+          
+          echo "SSH keygen job completed successfully"
+        volumeMounts:
+        - name: shared-data
+          mountPath: /shared

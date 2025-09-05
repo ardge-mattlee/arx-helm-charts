@@ -1,0 +1,54 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arx-flux.fullname" . }}-git-server
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-flux.gitServerLabels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "arx-flux.gitServerSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "arx-flux.gitServerSelectorLabels" . | nindent 8 }}
+    spec:
+      priorityClassName: system-cluster-critical
+      {{- if and .Values.imageRegistry.username .Values.imageRegistry.password }}
+      imagePullSecrets:
+        - name: registry-secret
+      {{- end }}
+      containers:
+      - name: arx-git-server
+        image: {{ .Values.gitServer.image.repository }}:{{ .Values.gitServer.image.tag }}
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 22
+          name: ssh
+        - containerPort: 80
+          name: http
+        envFrom:
+        - secretRef:
+            name: arx-git-server-config
+        volumeMounts:
+        - name: git-repositories
+          mountPath: /git/repositories
+        livenessProbe:
+          tcpSocket:
+            port: 22
+          initialDelaySeconds: 5
+          periodSeconds: 30
+        readinessProbe:
+          tcpSocket:
+            port: 22
+          initialDelaySeconds: 3
+          periodSeconds: 30
+        resources:
+          {{- toYaml .Values.gitServer.resources | nindent 10 }}
+      volumes:
+      - name: git-repositories
+        persistentVolumeClaim:
+          claimName: {{ include "arx-flux.fullname" . }}-git-repositories

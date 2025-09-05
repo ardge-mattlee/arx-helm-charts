@@ -1,0 +1,91 @@
+{{- $gitServerName := printf "%s-git-server" (include "arx-flux.fullname" .) -}}
+{{- $namespace := .Release.Namespace -}}
+
+====================================================================
+🎉 ARX Flux has been deployed!
+====================================================================
+
+📦 DEPLOYMENT STATUS:
+   Release Name: {{ .Release.Name }}
+   Namespace:    {{ $namespace }}
+   Chart:        {{ .Chart.Name }}-{{ .Chart.Version }}
+
+--------------------------------------------------------------------
+
+🔧 GIT SERVER:
+   Internal Git Server is running at:
+   - SSH:  {{ include "arx-flux.fullname" . }}-git-server.{{ $namespace }}.svc.cluster.local:22
+   {{- if .Values.gitServer.http.enabled }}
+   - HTTP: {{ include "arx-flux.fullname" . }}-git-server.{{ $namespace }}.svc.cluster.local:80
+   {{- end }}
+
+   Repository: flux-manifests
+
+--------------------------------------------------------------------
+
+🚀 FLUX STATUS:
+   Flux bootstrap will initialize GitOps for your cluster.
+   
+   Check bootstrap job status:
+   $ kubectl get jobs -n {{ $namespace }}
+
+   Once complete, verify Flux components:
+   $ flux check --namespace {{ $namespace }}
+
+   View Flux resources:
+   $ flux get all --namespace {{ $namespace }}
+
+--------------------------------------------------------------------
+
+📝 SSH KEYS:
+   SSH keys were automatically generated and configured automatically.
+   
+   To retrieve the private key:
+   $ kubectl get secret arx-flux-system -n {{ $namespace }} -o jsonpath='{.data.identity}' | base64 -d
+
+--------------------------------------------------------------------
+
+{{- if and .Values.gitServer.http.enabled (or (not .Values.gitServer.http.auth.username) (not .Values.gitServer.http.auth.password)) }}
+⚠️  WARNING:
+   HTTP authentication credentials are not set!
+   Please update the values:
+   - gitServer.http.auth.username
+   - gitServer.http.auth.password
+{{- end }}
+
+{{- if not .Values.imageRegistry.password }}
+ℹ️  NOTE:
+   No registry credentials configured. This is fine if using public images only.
+   For private images, set: imageRegistry.username and imageRegistry.password
+{{- end }}
+
+--------------------------------------------------------------------
+
+📚 NEXT STEPS:
+   1. Wait for Flux bootstrap to complete:
+      $ kubectl wait --for=condition=complete job/{{ .Release.Name }}-flux-bootstrap -n {{ $namespace }} --timeout=300s
+   
+   2. Clone the Git repository:
+      $ kubectl port-forward -n {{ $namespace }} svc/{{ include "arx-flux.fullname" . }}-git-server 2222:22
+      $ git clone ssh://git@localhost:2222/flux-manifests.git
+   
+   3. Add your applications to the repository and push changes
+
+--------------------------------------------------------------------
+
+🔧 QUICK TROUBLESHOOTING:
+   If bootstrap fails:
+   $ kubectl logs -n {{ $namespace }} job/{{ .Release.Name }}-flux-bootstrap
+   
+   If Git server is not accessible:
+   $ kubectl get pods -n {{ $namespace }} -l app.kubernetes.io/component=git-server
+   $ kubectl logs -n {{ $namespace }} -l app.kubernetes.io/component=git-server
+   
+   Force reconciliation:
+   $ flux reconcile source git arx-flux-system -n {{ $namespace }}
+
+🔗 For more information:
+   - Flux documentation: https://fluxcd.io/
+   - Chart source: https://github.com/ardge-labs/arx-helm-charts
+
+====================================================================
