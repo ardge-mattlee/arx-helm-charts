@@ -82,7 +82,7 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v4
         with:
-          version: '3.18.6'
+          version: '3.19.0'
 
       - name: Install yq
         uses: mikefarah/yq@v4

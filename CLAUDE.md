@@ -65,9 +65,12 @@ mise trust    # Trust the .mise.toml configuration
 
 # Available tools via mise:
 # - helm 3.19.0
-# - kubectl 1.34.1 
+# - kubectl 1.34.1
 # - kind 0.30.0 (for local Kubernetes clusters)
 # - rg 14.1.1 (ripgrep for searching)
+# - node 24.8.0
+# - delta 0.18.2 (enhanced git diff)
+# - uv 0.8.17 (Python package installer)
 ```
 
 ## Chart Architecture
@@ -117,6 +120,12 @@ helm template test charts/arx-flux/ --debug
 
 # Validate against schema
 helm template test charts/arx-flux/ --validate
+
+# Run unit tests (helm-unittest plugin required)
+helm unittest charts/arx-flux/
+
+# Install helm-unittest plugin if not available
+helm plugin install https://github.com/helm-unittest/helm-unittest.git
 ```
 
 ### Installation Testing
@@ -153,6 +162,51 @@ kubectl port-forward -n flux-system svc/<release-name>-git-server 8080:80  # HTT
 kubectl port-forward -n flux-system svc/<release-name>-git-server 2222:22  # SSH
 ```
 
+## Unit Testing
+
+### Test Structure
+Each chart can include unit tests using the helm-unittest framework in the `charts/[chart-name]/tests/` directory:
+
+```bash
+charts/arx-flux/tests/
+├── flux-bootstrap_test.yaml    # Tests for Flux bootstrap components
+├── git-server_test.yaml        # Tests for Git server deployment
+└── values_test.yaml            # Tests for values configuration
+```
+
+### Writing Tests
+Unit tests follow the helm-unittest syntax:
+- `suite`: Test suite description
+- `templates`: Templates to test
+- `tests`: Individual test cases with assertions
+
+Example test structure:
+```yaml
+suite: test description
+templates:
+  - template-name.yaml
+tests:
+  - it: should do something
+    set:
+      key: value
+    asserts:
+      - equal:
+          path: spec.field
+          value: expected
+```
+
+### Running Tests
+```bash
+# Run all unit tests for a chart
+helm unittest charts/arx-flux/
+
+# Run tests with verbose output
+helm unittest charts/arx-flux/ -v
+
+# Run specific test file
+helm unittest charts/arx-flux/tests/values_test.yaml
+```
+
 ## Important Notes
 
 - Charts are self-contained with all dependencies included
@@ -160,6 +214,7 @@ kubectl port-forward -n flux-system svc/<release-name>-git-server 2222:22  # SSH
 - Bootstrap jobs use Helm hooks for proper sequencing
 - All components use appropriate RBAC and security contexts
 - SSH keys are stored in `flux-system` secret in the target namespace
+- Unit tests are executed automatically in CI/CD pipeline and are optional for development
 
 ## CI/CD Pipeline
 

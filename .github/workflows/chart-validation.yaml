@@ -32,7 +32,7 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@v4
         with:
-          version: '3.18.6'
+          version: '3.19.0'
 
       - name: Install helm plugins
         run: |
@@ -237,8 +237,11 @@ jobs:
           for chart in $(echo $CHARTS | jq -r '.[]'); do
             echo "🔒 Scanning $chart..."
             
-            # Template and scan in one go
-            helm template test-$chart charts/$chart | /tmp/trivy/trivy config - --severity HIGH,CRITICAL --exit-code 0 || echo "⚠️ Security scan completed with warnings"
+            # Template the chart first, then scan
+            helm template test-$chart charts/$chart > /tmp/$chart-manifests.yaml
+            
+            # Scan the generated manifests
+            /tmp/trivy/trivy config /tmp/$chart-manifests.yaml --severity HIGH,CRITICAL --exit-code 0 || echo "⚠️ Security scan completed with warnings"
           done
 
       - name: Run unit tests

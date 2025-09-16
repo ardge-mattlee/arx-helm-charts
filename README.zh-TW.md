@@ -10,12 +10,14 @@ ARX 基礎架構的生產級 Helm charts：Flux GitOps、Kubernetes operators �
 |-------|------|------|
 | [arx-flux](./charts/arx-flux/) | 1.0.0 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
 
-### arx-flux 功能
+### arx-flux 功能特色
 
-- ✅ **完整的 GitOps 設定**：Flux 控制器與內部 Git 伺服器
-- ✅ **零配置**：SSH 金鑰和密鑰自動生成
-- ✅ **生產就緒**：安全上下文、RBAC 和資源限制
+- ✅ **完整 GitOps 設定**：整合內部 Git 伺服器的 Flux 控制器
+- ✅ **零配置設定**：SSH 金鑰和機密自動產生
+- ✅ **生產就緒**：安全性上下文、RBAC 和資源限制
 - ✅ **Web 介面**：內建 cgit 用於存儲庫瀏覽
+- ✅ **全面測試**：使用 helm-unittest 框架進行單元測試
+- ✅ **CI/CD 就緒**：自動化驗證和安全性掃描
 
 ## 快速開始
 
@@ -40,8 +42,12 @@ cd arx-helm-charts
 # 透過 mise 安裝工具
 mise install
 
-# Lint charts
+# 檢查 chart 語法
 helm lint charts/<chart-name>/
+
+# 執行單元測試（需要時安裝外掛）
+helm plugin install https://github.com/helm-unittest/helm-unittest.git
+helm unittest charts/<chart-name>/
 
 # 測試 chart 模板化
 helm template test charts/<chart-name>/ --debug
@@ -56,8 +62,8 @@ helm install my-release ./charts/<chart-name>/ \
 
 此儲存庫使用 GitHub Actions 進行自動化 chart 驗證和發布：
 
-- **Chart 驗證**：在 PR 和 push 時執行，驗證 chart 結構和語法
-- **發布 Charts**：當變更合併時自動發布 charts 到 GHCR
+- **Chart 驗證**：全面驗證包括結構、語法、單元測試和安全性掃描
+- **發布 Charts**：當變更合併時自動發布已驗證的 chart 到 GHCR
 
 ### 手動工作流程
 

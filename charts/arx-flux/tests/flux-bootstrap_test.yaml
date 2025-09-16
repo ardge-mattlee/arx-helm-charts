@@ -1,0 +1,74 @@
+suite: test flux bootstrap components
+templates:
+  - flux-bootstrap-job.yaml
+  - flux-bootstrap-rbac.yaml
+  - ssh-keygen-job.yaml
+  - ssh-keygen-rbac.yaml
+tests:
+  - it: should create flux bootstrap job
+    template: flux-bootstrap-job.yaml
+    asserts:
+      - isKind:
+          of: Job
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/fluxcd/flux-cli:v2.6.4
+
+  - it: should create ssh keygen job
+    template: ssh-keygen-job.yaml
+    asserts:
+      - isKind:
+          of: Job
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: bitnami/kubectl:1.33.4
+
+  - it: should create flux bootstrap service account
+    template: flux-bootstrap-rbac.yaml
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: ServiceAccount
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-flux-flux-bootstrap
+
+  - it: should create flux bootstrap cluster role binding
+    template: flux-bootstrap-rbac.yaml
+    documentIndex: 1
+    asserts:
+      - isKind:
+          of: ClusterRoleBinding
+      - equal:
+          path: roleRef.name
+          value: cluster-admin
+
+  - it: should create ssh keygen service account
+    template: ssh-keygen-rbac.yaml
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: ServiceAccount
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-flux-ssh-keygen
+
+  - it: should have correct hook annotations on bootstrap job
+    template: flux-bootstrap-job.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: post-install,post-upgrade
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "10"
+
+  - it: should have correct hook annotations on ssh keygen job
+    template: ssh-keygen-job.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install
+      - equal:
+          path: metadata.annotations["helm.sh/hook-weight"]
+          value: "-10"

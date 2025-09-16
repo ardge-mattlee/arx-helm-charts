@@ -12,10 +12,12 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 
 ### arx-flux Features
 
-- ✅ **Complete GitOps Setup**: Flux controllers with internal Git server
+- ✅ **Complete GitOps Setup**: Flux controllers with integrated internal Git server
 - ✅ **Zero Configuration**: SSH keys and secrets auto-generated
 - ✅ **Production Ready**: Security contexts, RBAC, and resource limits
 - ✅ **Web Interface**: Built-in cgit for repository browsing
+- ✅ **Comprehensive Testing**: Unit tests with helm-unittest framework
+- ✅ **CI/CD Ready**: Automated validation and security scanning
 
 ## Quick Start
 
@@ -43,6 +45,10 @@ mise install
 # Lint charts
 helm lint charts/<chart-name>/
 
+# Run unit tests (install plugin if needed)
+helm plugin install https://github.com/helm-unittest/helm-unittest.git
+helm unittest charts/<chart-name>/
+
 # Test chart templating
 helm template test charts/<chart-name>/ --debug
 
@@ -56,8 +62,8 @@ helm install my-release ./charts/<chart-name>/ \
 
 This repository uses GitHub Actions for automated chart validation and publishing:
 
-- **Chart Validation**: Runs on PR and push to validate chart structure and syntax
-- **Release Charts**: Automatically publishes charts to GHCR when changes are merged
+- **Chart Validation**: Comprehensive validation including structure, syntax, unit tests, and security scanning
+- **Release Charts**: Automatically publishes validated charts to GHCR when changes are merged
 
 ### Manual Workflows
 
