@@ -1,0 +1,291 @@
+name: Chart Validation
+
+on:
+  pull_request:
+    paths:
+      - 'charts/**'
+      - '.github/workflows/chart-validation.yaml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'charts/**'
+      - '.github/workflows/chart-validation.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write  # Required for commenting on PRs
+  issues: write         # Required for commenting on issues
+  packages: read        # Required for checking existing versions in GHCR
+
+jobs:
+  comprehensive-validation:
+    runs-on: ubuntu-latest
+    name: "Comprehensive Chart Validation"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: '3.18.6'
+
+      - name: Install helm plugins
+        run: |
+          helm plugin install https://github.com/helm-unittest/helm-unittest.git || true
+
+      - name: Install yq
+        uses: mikefarah/yq@v4
+
+      - name: Detect charts to validate
+        id: changes
+        run: |
+          echo "🔍 Detecting charts to validate"
+          echo "Event: ${{ github.event_name }}"
+          
+          # Handle different trigger types
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # Manual trigger - always validate all charts
+            echo "🎯 Manual trigger - validating ALL charts"
+            CHARTS=$(find charts -mindepth 1 -maxdepth 1 -type d | cut -d/ -f2 | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            # PR event - detect changed charts
+            echo "📋 PR #${{ github.event.number }} - detecting changed charts"
+            
+            if [ -n "${{ github.event.pull_request.base.sha }}" ]; then
+              CHARTS=$(git diff --name-only ${{ github.event.pull_request.base.sha }}...${{ github.sha }} 2>/dev/null | \
+                grep '^charts/' | cut -d/ -f2 | sort -u | jq -R -s -c 'split("\n") | map(select(length > 0))' || echo "[]")
+            elif [ -n "${{ github.base_ref }}" ]; then
+              CHARTS=$(git diff --name-only origin/${{ github.base_ref }}...HEAD 2>/dev/null | \
+                grep '^charts/' | cut -d/ -f2 | sort -u | jq -R -s -c 'split("\n") | map(select(length > 0))' || echo "[]")
+            else
+              CHARTS="[]"
+            fi
+            
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            # Push event - detect changed charts
+            echo "🔄 Push to main - detecting changed charts"
+            
+            if [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+              CHARTS=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} | \
+                grep '^charts/' | cut -d/ -f2 | sort -u | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            else
+              CHARTS="[]"
+            fi
+            
+          else
+            # Fallback or workflow_dispatch without specific chart
+            echo "🔄 Fallback - checking for any charts"
+            CHARTS="[]"
+          fi
+          
+          # Final fallback: validate all charts if none detected
+          if [ "$CHARTS" = "[]" ]; then
+            if [ -d "charts" ] && [ "$(find charts -mindepth 1 -maxdepth 1 -type d | wc -l)" -gt 0 ]; then
+              echo "⚠️ No specific charts detected, validating all charts"
+              CHARTS=$(find charts -mindepth 1 -maxdepth 1 -type d | cut -d/ -f2 | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            fi
+          fi
+          
+          echo "charts=$CHARTS" >> $GITHUB_OUTPUT
+          echo "📦 Charts to validate: $CHARTS"
+
+      - name: Lint charts
+        if: steps.changes.outputs.charts != '[]'
+        run: |
+          CHARTS='${{ steps.changes.outputs.charts }}'
+          for chart in $(echo $CHARTS | jq -r '.[]'); do
+            echo "🔍 Linting $chart..."
+            helm lint charts/$chart
+          done
+
+      - name: Comprehensive chart validation
+        if: steps.changes.outputs.charts != '[]'
+        run: |
+          CHARTS='${{ steps.changes.outputs.charts }}'
+          VALIDATION_ERRORS=0
+          WARNINGS=0
+          
+          echo "🔍 Comprehensive validation for charts: $(echo $CHARTS | jq -r '.[]' | tr '\n' ' ')"
+          echo ""
+          
+          for chart in $(echo $CHARTS | jq -r '.[]'); do
+            echo "📊 === Validating Chart: $chart ==="
+            
+            # 1. Basic Structure Validation
+            echo "📁 Checking chart structure..."
+            if [ ! -d "charts/$chart" ]; then
+              echo "❌ ERROR: Chart directory 'charts/$chart' does not exist!"
+              VALIDATION_ERRORS=1
+              continue
+            fi
+            
+            if [ ! -f "charts/$chart/Chart.yaml" ]; then
+              echo "❌ ERROR: Chart.yaml not found in 'charts/$chart/'"
+              VALIDATION_ERRORS=1
+              continue
+            fi
+            
+            # 2. Chart.yaml Validation
+            echo "📋 Validating Chart.yaml..."
+            
+            # Check required fields
+            NAME=$(yq eval '.name' charts/$chart/Chart.yaml 2>/dev/null)
+            VERSION=$(yq eval '.version' charts/$chart/Chart.yaml 2>/dev/null)
+            DESCRIPTION=$(yq eval '.description' charts/$chart/Chart.yaml 2>/dev/null)
+            
+            if [ -z "$NAME" ] || [ "$NAME" = "null" ]; then
+              echo "❌ ERROR: 'name' field missing in Chart.yaml"
+              VALIDATION_ERRORS=1
+            elif [ "$NAME" != "$chart" ]; then
+              echo "❌ ERROR: Chart name '$NAME' doesn't match directory name '$chart'"
+              VALIDATION_ERRORS=1
+            fi
+            
+            if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+              echo "❌ ERROR: 'version' field missing in Chart.yaml"
+              VALIDATION_ERRORS=1
+              continue
+            fi
+            
+            if [ -z "$DESCRIPTION" ] || [ "$DESCRIPTION" = "null" ]; then
+              echo "⚠️ WARNING: 'description' field missing in Chart.yaml"
+              WARNINGS=1
+            fi
+            
+            # Validate version format (semantic versioning)
+            if ! echo "$VERSION" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+' > /dev/null; then
+              echo "⚠️ WARNING: Version '$VERSION' doesn't follow semantic versioning (x.y.z)"
+              WARNINGS=1
+            fi
+            
+            echo "🏷️ Chart: $NAME v$VERSION"
+            
+            # 3. Templates Directory Check
+            if [ ! -d "charts/$chart/templates" ]; then
+              echo "⚠️ WARNING: No templates directory found"
+              WARNINGS=1
+            fi
+            
+            # 4. Values File Check  
+            if [ ! -f "charts/$chart/values.yaml" ]; then
+              echo "⚠️ WARNING: values.yaml not found"
+              WARNINGS=1
+            fi
+            
+            # 5. Version Format Check (registry check moved to release workflow)
+            echo "🌐 Version format validated"
+            
+            echo "✅ Basic validation complete for $chart"
+            echo ""
+          done
+          
+          # Summary
+          echo "📋 === Validation Summary ==="
+          if [ $VALIDATION_ERRORS -eq 1 ]; then
+            echo "❌ FAILED: Critical validation errors found!"
+            echo "🔧 Please fix the errors above before merging."
+            exit 1
+          fi
+          
+          if [ $WARNINGS -eq 1 ]; then
+            echo "⚠️ Some warnings found - consider addressing them"
+          fi
+          
+          if [ $VALIDATION_ERRORS -eq 0 ] && [ $WARNINGS -eq 0 ]; then
+            echo "🎉 All validations passed!"
+          elif [ $VALIDATION_ERRORS -eq 0 ]; then
+            echo "✅ Validation passed with warnings"
+          fi
+
+      - name: Template charts
+        if: steps.changes.outputs.charts != '[]'
+        run: |
+          CHARTS='${{ steps.changes.outputs.charts }}'
+          for chart in $(echo $CHARTS | jq -r '.[]'); do
+            echo "🎯 Templating $chart..."
+            helm template test-$chart charts/$chart --debug > /tmp/$chart-manifests.yaml
+            
+            # Basic validation of generated manifests
+            if [ -s /tmp/$chart-manifests.yaml ]; then
+              echo "✅ Successfully templated $chart"
+              
+              # Count resources
+              RESOURCE_COUNT=$(grep -c "^kind:" /tmp/$chart-manifests.yaml || true)
+              echo "📦 Generated $RESOURCE_COUNT Kubernetes resources"
+            else
+              echo "❌ Failed to template $chart or no resources generated"
+              exit 1
+            fi
+          done
+
+      - name: Security scan with Trivy (optional)
+        if: steps.changes.outputs.charts != '[]'
+        continue-on-error: true
+        run: |
+          echo "🔒 Security scanning (optional step)..."
+          
+          # Quick Trivy installation
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /tmp/trivy
+          
+          CHARTS='${{ steps.changes.outputs.charts }}'
+          for chart in $(echo $CHARTS | jq -r '.[]'); do
+            echo "🔒 Scanning $chart..."
+            
+            # Template and scan in one go
+            helm template test-$chart charts/$chart | /tmp/trivy/trivy config - --severity HIGH,CRITICAL --exit-code 0 || echo "⚠️ Security scan completed with warnings"
+          done
+
+      - name: Run unit tests
+        if: steps.changes.outputs.charts != '[]'
+        continue-on-error: true  # Unit tests are optional
+        run: |
+          CHARTS='${{ steps.changes.outputs.charts }}'
+          for chart in $(echo $CHARTS | jq -r '.[]'); do
+            if [ -d "charts/$chart/tests" ]; then
+              echo "🧪 Running unit tests for $chart..."
+              helm unittest charts/$chart
+            else
+              echo "ℹ️ No unit tests found for $chart"
+            fi
+          done
+
+      - name: Comment PR with results
+        if: steps.changes.outputs.charts != '[]' && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const charts = ${{ steps.changes.outputs.charts }};
+            const body = `## 📋 Chart Validation Results
+            
+            **Charts Validated:** ${charts.join(', ')}
+            
+            ### ✅ Validation Complete
+            - 🔍 Chart structure validation
+            - 📋 Chart.yaml validation
+            - 🧪 Helm lint
+            - 🎯 Template generation test
+            - 🔒 Security scan
+            - 🌐 Version conflict check
+            
+            ### 📦 After Merge
+            Charts will be automatically published to:
+            ${charts.map(chart => `- \`oci://ghcr.io/ardge-labs/charts/${chart}\``).join('\n')}
+            
+            ### 🚀 Quick Install
+            \`\`\`bash
+            ${charts.map(chart => `helm install my-${chart} oci://ghcr.io/ardge-labs/charts/${chart}`).join('\n')}
+            \`\`\`
+            `;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });

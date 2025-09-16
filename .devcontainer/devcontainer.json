@@ -1,5 +1,5 @@
 {
-  "name": "Kubebuilder DevContainer",
+  "name": "Helm Charts DevContainer",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
 
   "features": {
@@ -26,6 +26,7 @@
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
     "GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}",
     "LC_ALL": "en_US.UTF-8",
+    "TERM": "xterm-256color",
     "TZ": "Asia/Taipei"
   },
 

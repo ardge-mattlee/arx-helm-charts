@@ -13,7 +13,7 @@ imageRegistry:
 gitServer:
   image:
     repository: ghcr.io/ardge-labs/arx-git-server
-    tag: "1.0.0"
+    tag: "1.0.1"
   
   # Resource requirements
   resources:
