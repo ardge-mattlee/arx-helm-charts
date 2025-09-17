@@ -1,0 +1,20 @@
+# Default values for arx-operator-apps
+# This chart deploys the ARX Operator for application management
+
+# Controller deployment configuration
+controller:
+  replicas: 1
+
+  # Container image configuration
+  image:
+    repository: ghcr.io/ardge-labs/arx-operator-apps
+    tag: "dev"
+
+  # Resource requirements
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
