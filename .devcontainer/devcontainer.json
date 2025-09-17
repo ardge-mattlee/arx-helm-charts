@@ -7,6 +7,10 @@
     "ghcr.io/devcontainers-extra/features/mise:1": {}
   },
 
+  "runArgs": [
+    "--network=host"
+  ],
+
   "customizations": {
     "vscode": {
       "settings": {
@@ -19,13 +23,15 @@
     }
   },
 
-  "onCreateCommand": "mise trust && mise install && echo 'eval \"$(mise activate bash)\"' >> ~/.bashrc",
-  "postCreateCommand": "bash -c 'eval \"$(mise activate bash)\" && mkdir -p ~/.kube && kind get kubeconfig --name kind > ~/.kube/config 2>/dev/null || true'",
+  "onCreateCommand": "bash .devcontainer/setup.sh",
+  "postCreateCommand": "bash .devcontainer/post-setup.sh",
 
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    "GITHUB_USERNAME": "${localEnv:GITHUB_USERNAME}",
     "GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}",
     "LC_ALL": "en_US.UTF-8",
+    "MIRROR_CONTAINER_REGISTRY": "${localEnv:MIRROR_CONTAINER_REGISTRY}",
     "TERM": "xterm-256color",
     "TZ": "Asia/Taipei"
   },
