@@ -1,0 +1,51 @@
+suite: test values configuration
+templates:
+  - deployment.yaml
+  - service.yaml
+  - serviceaccount.yaml
+  - namespace.yaml
+tests:
+  - it: should use custom image when provided
+    set:
+      controller.image.repository: custom-operator
+      controller.image.tag: custom-tag
+      controller.image.pullPolicy: Always
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: custom-operator:custom-tag
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: Always
+
+  - it: should configure custom replicas
+    set:
+      controller.replicas: 3
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
+
+  - it: should configure custom resources
+    set:
+      controller.resources.limits.cpu: 1000m
+      controller.resources.limits.memory: 256Mi
+      controller.resources.requests.cpu: 100m
+      controller.resources.requests.memory: 128Mi
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: 1000m
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 256Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 100m
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 128Mi
+

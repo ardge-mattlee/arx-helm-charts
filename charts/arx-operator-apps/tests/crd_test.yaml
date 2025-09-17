@@ -1,0 +1,76 @@
+suite: test CRD configuration
+templates:
+  - crd.yaml
+tests:
+  - it: should create Application CRD
+    asserts:
+      - isKind:
+          of: CustomResourceDefinition
+      - equal:
+          path: metadata.name
+          value: applications.apps.arx.ardge.com
+      - equal:
+          path: spec.group
+          value: apps.arx.ardge.com
+      - equal:
+          path: spec.scope
+          value: Namespaced
+
+  - it: should configure CRD names correctly
+    asserts:
+      - equal:
+          path: spec.names.kind
+          value: Application
+      - equal:
+          path: spec.names.listKind
+          value: ApplicationList
+      - equal:
+          path: spec.names.plural
+          value: applications
+      - equal:
+          path: spec.names.singular
+          value: application
+
+  - it: should have v1alpha1 version
+    asserts:
+      - equal:
+          path: spec.versions[0].name
+          value: v1alpha1
+      - equal:
+          path: spec.versions[0].served
+          value: true
+      - equal:
+          path: spec.versions[0].storage
+          value: true
+
+  - it: should have status subresource
+    asserts:
+      - equal:
+          path: spec.versions[0].subresources.status
+          value: {}
+
+  - it: should have proper OpenAPI schema
+    asserts:
+      - isNotEmpty:
+          path: spec.versions[0].schema.openAPIV3Schema
+      - equal:
+          path: spec.versions[0].schema.openAPIV3Schema.type
+          value: object
+      - isNotEmpty:
+          path: spec.versions[0].schema.openAPIV3Schema.properties.spec
+      - isNotEmpty:
+          path: spec.versions[0].schema.openAPIV3Schema.properties.status
+
+  - it: should require spec field
+    asserts:
+      - contains:
+          path: spec.versions[0].schema.openAPIV3Schema.required
+          content: spec
+
+  - it: should have conditions in status
+    asserts:
+      - isNotEmpty:
+          path: spec.versions[0].schema.openAPIV3Schema.properties.status.properties.conditions
+      - equal:
+          path: spec.versions[0].schema.openAPIV3Schema.properties.status.properties.conditions.type
+          value: array

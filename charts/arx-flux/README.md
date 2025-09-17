@@ -12,15 +12,15 @@ This Helm chart deploys a complete GitOps solution including:
 
 ## Prerequisites
 
-- Kubernetes cluster (v1.20+)
-- Helm 3.8+
+- Kubernetes v1.34+
+- Helm 3.19+
 - Storage class for Git server persistence (uses default storage class)
 
 ## Quick Start
 
 ```bash
 # Simple installation - no configuration required!
-helm install arx-flux ./charts/arx-flux/ \
+helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --namespace flux-system \
   --create-namespace
 
@@ -35,7 +35,7 @@ flux get all -n flux-system
 
 ### Zero Configuration Required!
 
-SSH keys and all secrets are automatically generated. Just install and go!
+Everything is pre-configured with sensible defaults. Just install and go!
 
 ### Optional Customizations
 
@@ -176,6 +176,37 @@ kubectl get gitrepository -A
 kubectl get kustomization -A
 ```
 
+## Upgrading
+
+```bash
+# Upgrade to latest version
+helm upgrade my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
+  --namespace flux-system
+
+# Upgrade with new values
+helm upgrade my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
+  --namespace flux-system \
+  --set gitServer.resources.requests.memory=256Mi
+
+# Upgrade to specific version (if needed)
+helm upgrade my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
+  --version 0.2.0 \
+  --namespace flux-system
+```
+
+## Uninstalling
+
+```bash
+# Remove the Helm release
+helm uninstall my-gitops -n flux-system
+
+# Clean up CRDs (if desired)
+kubectl delete crd -l app.kubernetes.io/part-of=flux
+
+# Remove namespace (if desired)
+kubectl delete namespace flux-system
+```
+
 ## Troubleshooting
 
 ### Installation Issues
@@ -241,19 +272,6 @@ kubectl run ssh-test --rm -it --restart=Never \
   -n flux-system
 ```
 
-## Uninstalling
-
-```bash
-# Remove the Helm release
-helm uninstall my-gitops -n flux-system
-
-# Clean up CRDs (if desired)
-kubectl delete crd -l app.kubernetes.io/part-of=flux
-
-# Remove namespace (if desired)
-kubectl delete namespace flux-system
-```
-
 ## Values Reference
 
 See [values.yaml](./values.yaml) for complete configuration options.
@@ -265,13 +283,6 @@ See [values.yaml](./values.yaml) for complete configuration options.
 - **`flux`**: Flux CLI image and version
 - **`kubectl`**: Kubectl image for Jobs
 
-## Contributing
-
-1. Make changes to chart templates
-2. Update version in `Chart.yaml`
-3. Test with `helm lint` and `helm template`
-4. Submit pull request
-
 ## License
 
-This chart is licensed under the MIT License.
+This project is proprietary software owned by ARDGE Inc. See the [LICENSE](../../LICENSE) file for details.

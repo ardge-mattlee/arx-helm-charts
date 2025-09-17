@@ -11,10 +11,18 @@ This is a Helm charts repository for ARX infrastructure, housing production-read
 ### arx-flux (charts/arx-flux/)
 Complete Flux GitOps controller with integrated internal Git server. Key components:
 - Flux bootstrap job for GitOps setup
-- Internal Git server deployment (arx-git-server v1.0.1) for private repositories  
+- Internal Git server deployment (arx-git-server v1.0.1) for private repositories
 - Automatic SSH key generation and management
 - Image registry authentication support
 - Web interface via cgit for repository browsing
+
+### arx-operator-apps (charts/arx-operator-apps/)
+Kubernetes operator for managing applications on ARX platform. Key components:
+- Application custom resource definitions (applications.apps.arx.ardge.com/v1alpha1)
+- Controller manager for Application lifecycle management
+- Comprehensive RBAC setup with role-based access control
+- Prometheus metrics endpoint for monitoring and observability
+- Health probes for liveness and readiness checks
 
 ## Common Development Commands
 
@@ -90,9 +98,24 @@ mise trust    # Trust the .mise.toml configuration
    - Flux bootstrap RBAC setup
    - Flux bootstrap Job that waits for Git server readiness
 
+### arx-operator-apps Deployment Flow
+1. **CRD Installation**
+   - applications.apps.arx.ardge.com/v1alpha1 custom resource definition
+
+2. **RBAC Setup**
+   - ServiceAccount creation with unique naming
+   - ClusterRoles for different access levels (admin, editor, viewer, manager)
+   - Role for leader election (namespace-scoped)
+   - Appropriate bindings for permissions
+
+3. **Operator Deployment**
+   - Controller Manager Pod with security contexts
+   - Metrics Service on port 8443
+   - Health probes on port 8081
+
 ### Key Configuration Points
 
-#### Values Structure (`values.yaml`)
+#### arx-flux Values Structure (`values.yaml`)
 - `imageRegistry`: Container registry authentication (optional)
 - `gitServer`: Git server configuration
   - Image: ghcr.io/ardge-labs/arx-git-server:1.0.1
@@ -101,12 +124,29 @@ mise trust    # Trust the .mise.toml configuration
 - `flux`: Flux CLI image (v2.6.4)
 - `kubectl`: kubectl image for Jobs (bitnami/kubectl:1.33.4)
 
+#### arx-operator-apps Values Structure (`values.yaml`)
+- `controller`: Main operator configuration
+  - `replicas`: Number of controller replicas (default: 1)
+  - `image`: Container image settings (repository, tag)
+  - `resources`: CPU and memory limits/requests
+    - Default limits: 500m CPU, 256Mi memory
+    - Default requests: 100m CPU, 128Mi memory
+
 #### Security Considerations
+
+**arx-flux:**
 - SSH keys auto-generated using ED25519
 - Non-root execution (user 1000 for Flux bootstrap)
 - Security contexts with dropped capabilities
 - RuntimeDefault seccomp profile
 - Temporary cluster-admin for bootstrap only
+
+**arx-operator-apps:**
+- Non-root execution (runAsNonRoot: true)
+- Read-only root filesystem
+- All capabilities dropped (drop: [ALL])
+- RuntimeDefault seccomp profile
+- Minimal RBAC privileges scoped to Application CRD management
 
 ## Testing and Validation
 
@@ -114,15 +154,19 @@ mise trust    # Trust the .mise.toml configuration
 ```bash
 # Validate chart syntax and structure
 helm lint charts/arx-flux/
+helm lint charts/arx-operator-apps/
 
 # Dry-run to preview generated manifests
 helm template test charts/arx-flux/ --debug
+helm template test charts/arx-operator-apps/ --debug
 
 # Validate against schema
 helm template test charts/arx-flux/ --validate
+helm template test charts/arx-operator-apps/ --validate
 
 # Run unit tests (helm-unittest plugin required)
 helm unittest charts/arx-flux/
+helm unittest charts/arx-operator-apps/
 
 # Install helm-unittest plugin if not available
 helm plugin install https://github.com/helm-unittest/helm-unittest.git
@@ -132,18 +176,32 @@ helm plugin install https://github.com/helm-unittest/helm-unittest.git
 ```bash
 # Test installation in Kind cluster (local)
 kind create cluster --name test-cluster
+
+# Test arx-flux installation
 helm install test-flux ./charts/arx-flux/ \
   --namespace flux-system \
   --create-namespace \
   --wait --timeout 5m
 
-# Verify installation
+# Verify arx-flux installation
 kubectl wait --for=condition=complete job -l app.kubernetes.io/component=flux-bootstrap -n flux-system --timeout=300s
 kubectl get pods -n flux-system
+
+# Test arx-operator-apps installation
+helm install test-operator ./charts/arx-operator-apps/ \
+  --namespace arx-system \
+  --create-namespace \
+  --wait --timeout 5m
+
+# Verify arx-operator-apps installation
+kubectl wait --for=condition=available deployment -l control-plane=controller-manager -n arx-system --timeout=300s
+kubectl get pods -n arx-system
+kubectl get crd applications.apps.arx.ardge.com
 ```
 
 ## Troubleshooting Commands
 
+### arx-flux Troubleshooting
 ```bash
 # Check SSH keygen job logs
 kubectl logs -n flux-system jobs/<release-name>-ssh-keygen
@@ -162,16 +220,41 @@ kubectl port-forward -n flux-system svc/<release-name>-git-server 8080:80  # HTT
 kubectl port-forward -n flux-system svc/<release-name>-git-server 2222:22  # SSH
 ```
 
+### arx-operator-apps Troubleshooting
+```bash
+# Check operator pod status
+kubectl describe pod -n arx-system -l control-plane=controller-manager
+
+# View operator logs
+kubectl logs -n arx-system deployment/<release-name>-controller -f
+
+# Check Application resources
+kubectl get applications -A
+kubectl describe application <app-name> -n <namespace>
+
+# Check CRD status
+kubectl get crd applications.apps.arx.ardge.com -o yaml
+
+# Port forward for metrics debugging
+kubectl port-forward -n arx-system svc/<release-name>-metrics 8443:8443
+```
+
 ## Unit Testing
 
 ### Test Structure
-Each chart can include unit tests using the helm-unittest framework in the `charts/[chart-name]/tests/` directory:
+Each chart includes unit tests using the helm-unittest framework in the `charts/[chart-name]/tests/` directory:
 
 ```bash
 charts/arx-flux/tests/
 ├── flux-bootstrap_test.yaml    # Tests for Flux bootstrap components
 ├── git-server_test.yaml        # Tests for Git server deployment
 └── values_test.yaml            # Tests for values configuration
+
+charts/arx-operator-apps/tests/
+├── basic_test.yaml             # Basic chart functionality tests
+├── crd_test.yaml               # CRD installation and validation tests
+├── deployment_test.yaml        # Controller deployment tests
+└── values_test.yaml            # Values configuration tests
 ```
 
 ### Writing Tests
@@ -199,22 +282,37 @@ tests:
 ```bash
 # Run all unit tests for a chart
 helm unittest charts/arx-flux/
+helm unittest charts/arx-operator-apps/
 
 # Run tests with verbose output
 helm unittest charts/arx-flux/ -v
+helm unittest charts/arx-operator-apps/ -v
 
 # Run specific test file
 helm unittest charts/arx-flux/tests/values_test.yaml
+helm unittest charts/arx-operator-apps/tests/deployment_test.yaml
 ```
 
 ## Important Notes
 
 - Charts are self-contained with all dependencies included
-- The git server PVC now mounts the entire `/git` directory (changed from just `/git/repositories`)
-- Bootstrap jobs use Helm hooks for proper sequencing
-- All components use appropriate RBAC and security contexts
-- SSH keys are stored in `flux-system` secret in the target namespace
+- Both charts use OCI registry for distribution (`oci://ghcr.io/ardge-labs/charts/`)
+- Charts follow security best practices with non-root execution and minimal privileges
+- All templates include proper RBAC and security contexts
+- Prerequisites: Kubernetes v1.34+, Helm 3.19+
 - Unit tests are executed automatically in CI/CD pipeline and are optional for development
+
+### Chart-specific Notes
+
+**arx-flux:**
+- Git server PVC mounts the entire `/git` directory (includes repositories and ssh-keys)
+- Bootstrap jobs use Helm hooks for proper sequencing
+- SSH keys are stored in `flux-system` secret in the target namespace
+
+**arx-operator-apps:**
+- ServiceAccount naming is auto-generated and not user-configurable
+- Metrics service is always enabled on port 8443
+- Security contexts and health probes are hardcoded for security best practices
 
 ## CI/CD Pipeline
 
@@ -327,12 +425,87 @@ helm push arx-flux-1.0.0.tgz oci://ghcr.io/ardge-labs/charts
 
 ```bash
 # Install directly from OCI registry
+helm install my-release oci://ghcr.io/ardge-labs/charts/arx-flux
+helm install my-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps
+
+# Install specific version
 helm install my-release oci://ghcr.io/ardge-labs/charts/arx-flux --version 1.0.0
+helm install my-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps --version 0.1.0
 
 # Pull chart for inspection
-helm pull oci://ghcr.io/ardge-labs/charts/arx-flux --version 1.0.0
+helm pull oci://ghcr.io/ardge-labs/charts/arx-flux
+helm pull oci://ghcr.io/ardge-labs/charts/arx-operator-apps
 ```
 
 ## User Instructions from .claude/CLAUDE.md
 
 - .mise.toml should not be automatically committed unless in staging
+- ● 如果我是 Helm chart 使用者或管理員，我期待 README.md 內容會是：
+
+  作為使用者的期待：
+
+  1. 第一眼就知道這是什麼
+
+  - 清楚的產品名稱和一句話描述
+  - 這個 chart 解決什麼問題
+  - 適用於什麼場景
+
+  2. 快速上手
+
+  - 零配置安裝命令 - 我想先跑起來看看
+  - 最簡單的驗證方式 - 怎麼確認安裝成功
+  - 基本使用範例 - 裝完後第一步該做什麼
+
+  3. production 就緒信息
+
+  - 版本要求 - 我的環境是否相容
+  - 資源需求 - 需要多少 CPU/Memory
+  - 依賴需求 - 需要什麼前置條件
+
+  4. 配置指南
+
+  - 常用配置範例 - 不要只有參數表格
+  - 生產環境建議 - 推薦的配置
+  - 安全設定 - 必要的安全考量
+
+  5. 故障排查
+
+  - 常見問題 - 按安裝→運行→使用分類
+  - debug 指令 - 具體的排查命令
+  - 日誌位置 - 去哪裡看錯誤
+
+  作為管理員的期待：
+
+  6. 運維信息
+
+  - 升級策略 - 如何安全升級
+  - 備份恢復 - 重要數據怎麼處理
+  - 監控集成 - 如何接入現有監控
+  - 高可用配置 - production 部署最佳實踐
+
+  7. 安全資訊
+
+  - RBAC 說明 - 需要什麼權限
+  - 網路需求 - 開放什麼端口
+  - 敏感數據 - 有什麼 secrets 需要管理
+
+  8. 架構理解
+
+  - 組件架構圖 - 部署了什麼東西
+  - 數據流向 - 組件間如何交互
+  - 存儲需求 - 什麼數據會持久化
+
+  我不想看到的：
+
+  ❌ 冗長的理論解釋 - 我知道 Kubernetes 是什麼❌ 開發指南 - 我只想用，不想改代碼❌ 過時的範例 - 用已廢棄的 API 版本❌
+  沒有實際命令 - 只有概念沒有操作
+
+  理想的結構優先級：
+
+  1. Overview - 30 秒了解這是什麼
+  2. Quick Start - 2 分鐘跑起來
+  3. Configuration - 5 分鐘配置生產環境
+  4. Troubleshooting - 出問題時的救命稻草
+  5. 其他章節 - 需要時再看
+
+  總結：我要的是「實用手冊」，不是「產品說明書」。

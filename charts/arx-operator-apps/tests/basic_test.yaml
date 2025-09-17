@@ -1,0 +1,42 @@
+suite: test basic functionality
+templates:
+  - deployment.yaml
+  - service.yaml
+  - serviceaccount.yaml
+  - crd.yaml
+tests:
+  - it: should render deployment correctly
+    template: deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.namespace
+          value: NAMESPACE
+
+  - it: should render metrics service
+    template: service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.ports[0].port
+          value: 8443
+
+  - it: should render serviceaccount correctly
+    template: serviceaccount.yaml
+    asserts:
+      - isKind:
+          of: ServiceAccount
+      - equal:
+          path: metadata.namespace
+          value: NAMESPACE
+
+  - it: should render CRD correctly
+    template: crd.yaml
+    asserts:
+      - isKind:
+          of: CustomResourceDefinition
+      - equal:
+          path: metadata.name
+          value: applications.apps.arx.ardge.com

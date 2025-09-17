@@ -1,0 +1,211 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    {{- include "arx-operator-apps.labels" . | nindent 4 }}
+  name: {{ include "arx-operator-apps.fullname" . }}-leader-election-role
+  namespace: {{ include "arx-operator-apps.namespace" . }}
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - update
+  - patch
+  - delete
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - create
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    {{- include "arx-operator-apps.labels" . | nindent 4 }}
+  name: {{ include "arx-operator-apps.fullname" . }}-application-admin-role
+rules:
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications
+  verbs:
+  - '*'
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    {{- include "arx-operator-apps.labels" . | nindent 4 }}
+  name: {{ include "arx-operator-apps.fullname" . }}-application-editor-role
+rules:
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    {{- include "arx-operator-apps.labels" . | nindent 4 }}
+  name: {{ include "arx-operator-apps.fullname" . }}-application-viewer-role
+rules:
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "arx-operator-apps.fullname" . }}-manager-role
+rules:
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - apps.arx.ardge.com
+  resources:
+  - applications/status
+  verbs:
+  - get
+  - patch
+  - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "arx-operator-apps.fullname" . }}-metrics-auth-role
+rules:
+- apiGroups:
+  - authentication.k8s.io
+  resources:
+  - tokenreviews
+  verbs:
+  - create
+- apiGroups:
+  - authorization.k8s.io
+  resources:
+  - subjectaccessreviews
+  verbs:
+  - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "arx-operator-apps.fullname" . }}-metrics-reader
+rules:
+- nonResourceURLs:
+  - /metrics
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    {{- include "arx-operator-apps.labels" . | nindent 4 }}
+  name: {{ include "arx-operator-apps.fullname" . }}-leader-election-rolebinding
+  namespace: {{ include "arx-operator-apps.namespace" . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "arx-operator-apps.fullname" . }}-leader-election-role
+subjects:
+- kind: ServiceAccount
+  name: {{ include "arx-operator-apps.serviceAccountName" . }}
+  namespace: {{ include "arx-operator-apps.namespace" . }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    {{- include "arx-operator-apps.labels" . | nindent 4 }}
+  name: {{ include "arx-operator-apps.fullname" . }}-manager-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "arx-operator-apps.fullname" . }}-manager-role
+subjects:
+- kind: ServiceAccount
+  name: {{ include "arx-operator-apps.serviceAccountName" . }}
+  namespace: {{ include "arx-operator-apps.namespace" . }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "arx-operator-apps.fullname" . }}-metrics-auth-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "arx-operator-apps.fullname" . }}-metrics-auth-role
+subjects:
+- kind: ServiceAccount
+  name: {{ include "arx-operator-apps.serviceAccountName" . }}
+  namespace: {{ include "arx-operator-apps.namespace" . }}

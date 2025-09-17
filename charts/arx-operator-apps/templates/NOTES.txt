@@ -1,0 +1,25 @@
+1. The ARX Operator Apps has been deployed to namespace: {{ include "arx-operator-apps.namespace" . }}
+
+2. Check the status of the operator:
+   kubectl get pods -n {{ include "arx-operator-apps.namespace" . }} -l control-plane=controller-manager
+
+3. View the operator logs:
+   kubectl logs -n {{ include "arx-operator-apps.namespace" . }} deployment/{{ include "arx-operator-apps.fullname" . }}-controller
+
+4. Create an Application custom resource:
+   kubectl apply -f - <<EOF
+   apiVersion: apps.arx.ardge.com/v1alpha1
+   kind: Application
+   metadata:
+     name: example-app
+     namespace: {{ include "arx-operator-apps.namespace" . }}
+   spec:
+     foo: "example"
+   EOF
+
+5. Check your Application resources:
+   kubectl get applications -A
+
+6. Access metrics:
+   kubectl port-forward -n {{ include "arx-operator-apps.namespace" . }} svc/{{ include "arx-operator-apps.fullname" . }}-metrics 8443:8443
+   # Then access metrics at: https://localhost:8443/metrics
