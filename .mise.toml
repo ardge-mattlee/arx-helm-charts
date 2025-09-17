@@ -1,5 +1,5 @@
 [tools]
-claude-code = "1.0.115"
+claude-code = "1.0.117"
 delta = "0.18.2"
 helm = "3.19.0"
 kind = "0.30.0"
