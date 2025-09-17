@@ -1,0 +1,54 @@
+suite: test values configuration
+templates:
+  - git-server-deployment.yaml
+  - image-registry-secret.yaml
+  - git-server-pvc.yaml
+tests:
+  - it: should use custom git server image when provided
+    set:
+      gitServer.image.repository: custom-git-server
+      gitServer.image.tag: custom-tag
+    template: git-server-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: custom-git-server:custom-tag
+
+  - it: should create image registry secret when credentials provided
+    set:
+      imageRegistry.username: testuser
+      imageRegistry.password: testpass
+    template: image-registry-secret.yaml
+    asserts:
+      - isKind:
+          of: Secret
+      - equal:
+          path: metadata.name
+          value: registry-secret
+      - equal:
+          path: type
+          value: kubernetes.io/dockerconfigjson
+
+  - it: should not create image registry secret when credentials not provided
+    template: image-registry-secret.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should use custom storage size
+    set:
+      gitServer.storage.size: 5Gi
+    template: git-server-pvc.yaml
+    asserts:
+      - equal:
+          path: spec.resources.requests.storage
+          value: 5Gi
+
+  - it: should use custom storage class when provided
+    set:
+      gitServer.storage.storageClassName: fast-ssd
+    template: git-server-pvc.yaml
+    asserts:
+      - equal:
+          path: spec.storageClassName
+          value: fast-ssd

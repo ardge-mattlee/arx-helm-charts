@@ -1,0 +1,182 @@
+name: Release Charts
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'charts/**'
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  REGISTRY_PATH: ghcr.io/ardge-labs/charts
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      charts: ${{ steps.changes.outputs.charts }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed charts
+        id: changes
+        run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Before: ${{ github.event.before }}"
+          echo "SHA: ${{ github.sha }}"
+          
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            # Manual trigger - release all charts
+            echo "🎯 Manual trigger - releasing all charts"
+            CHARTS=$(find charts -mindepth 1 -maxdepth 1 -type d | cut -d/ -f2 | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            echo "charts=$CHARTS" >> $GITHUB_OUTPUT
+          else
+            # Push event - auto-detect changed charts
+            echo "🔄 Push event - detecting changed charts"
+            
+            if [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+              # Normal push - compare with previous commit
+              echo "📋 Comparing ${{ github.event.before }}...${{ github.sha }}"
+              CHARTS=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} | \
+                grep '^charts/' | \
+                cut -d/ -f2 | \
+                sort -u | \
+                jq -R -s -c 'split("\n") | map(select(length > 0))')
+            else
+              # First push, force push, or branch creation - check all charts
+              echo "🆕 First push or force push - checking all charts"
+              CHARTS=$(find charts -mindepth 1 -maxdepth 1 -type d | cut -d/ -f2 | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            fi
+            
+            # Fallback if no changes detected
+            if [ "$CHARTS" = "[]" ] || [ -z "$CHARTS" ]; then
+              echo "⚠️ No chart changes detected, falling back to all charts"
+              CHARTS=$(find charts -mindepth 1 -maxdepth 1 -type d | cut -d/ -f2 | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
+            fi
+            
+            echo "charts=$CHARTS" >> $GITHUB_OUTPUT
+          fi
+          
+          echo "📦 Final charts list: $CHARTS"
+
+  release:
+    needs: changes
+    if: needs.changes.outputs.charts != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        chart: ${{ fromJson(needs.changes.outputs.charts) }}
+    permissions:
+      contents: write  # Required for creating releases and tags
+      packages: write  # Required for pushing to GHCR
+      id-token: write  # Required for OIDC authentication
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: '3.19.0'
+
+      - name: Install yq
+        uses: mikefarah/yq@v4
+
+      - name: Log in to GitHub Container Registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ${{ env.REGISTRY }} \
+            --username ${{ github.actor }} \
+            --password-stdin
+
+      - name: Get chart metadata
+        id: metadata
+        run: |
+          CHART_NAME="${{ matrix.chart }}"
+          echo "📦 Processing chart: $CHART_NAME"
+          
+          # Extract metadata (assuming chart passed PR validation)
+          CHART_VERSION=$(yq eval '.version' charts/$CHART_NAME/Chart.yaml)
+          APP_VERSION=$(yq eval '.appVersion' charts/$CHART_NAME/Chart.yaml)
+          
+          # Handle missing appVersion
+          if [ -z "$APP_VERSION" ] || [ "$APP_VERSION" = "null" ]; then
+            APP_VERSION=$CHART_VERSION
+          fi
+          
+          echo "🏷️ Version: $CHART_VERSION"
+          echo "🎯 App Version: $APP_VERSION"
+          
+          echo "chart_name=$CHART_NAME" >> $GITHUB_OUTPUT
+          echo "chart_version=$CHART_VERSION" >> $GITHUB_OUTPUT
+          echo "app_version=$APP_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Check if version exists  
+        id: version_check
+        run: |
+          CHART_NAME="${{ steps.metadata.outputs.chart_name }}"
+          CHART_VERSION="${{ steps.metadata.outputs.chart_version }}"
+          
+          echo "🔍 Checking if $CHART_NAME:$CHART_VERSION already exists in registry"
+          
+          # Quick check to avoid republishing (fail-safe approach)
+          if timeout 10s helm show chart oci://${{ env.REGISTRY_PATH }}/$CHART_NAME --version $CHART_VERSION 2>/dev/null; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "⚠️ Version $CHART_VERSION already exists - skipping"
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "✅ Ready to publish $CHART_VERSION"
+          fi
+
+      - name: Package chart
+        if: steps.version_check.outputs.exists == 'false'
+        run: |
+          helm package charts/${{ matrix.chart }} \
+            --destination .deploy
+
+      - name: Push chart to GHCR
+        if: steps.version_check.outputs.exists == 'false'
+        run: |
+          CHART_NAME="${{ steps.metadata.outputs.chart_name }}"
+          CHART_VERSION="${{ steps.metadata.outputs.chart_version }}"
+          
+          helm push .deploy/${CHART_NAME}-${CHART_VERSION}.tgz \
+            oci://${{ env.REGISTRY_PATH }}
+          
+          echo "📦 Published: oci://${{ env.REGISTRY_PATH }}/${CHART_NAME}:${CHART_VERSION}"
+
+      - name: Create GitHub Release
+        if: steps.version_check.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.metadata.outputs.chart_name }}-v${{ steps.metadata.outputs.chart_version }}
+          name: ${{ steps.metadata.outputs.chart_name }} v${{ steps.metadata.outputs.chart_version }}
+          body: |
+            ## Helm Chart Release
+            
+            **Chart**: `${{ steps.metadata.outputs.chart_name }}`
+            **Version**: `${{ steps.metadata.outputs.chart_version }}`
+            **App Version**: `${{ steps.metadata.outputs.app_version }}`
+            
+            ### Installation
+            
+            ```bash
+            helm install ${{ steps.metadata.outputs.chart_name }} \
+              oci://${{ env.REGISTRY_PATH }}/${{ steps.metadata.outputs.chart_name }} \
+              --version ${{ steps.metadata.outputs.chart_version }}
+            ```
+            
+            ### Pull Chart
+            
+            ```bash
+            helm pull oci://${{ env.REGISTRY_PATH }}/${{ steps.metadata.outputs.chart_name }} \
+              --version ${{ steps.metadata.outputs.chart_version }}
+            ```
+          files: |
+            .deploy/${{ steps.metadata.outputs.chart_name }}-${{ steps.metadata.outputs.chart_version }}.tgz
+          generate_release_notes: true
+          make_latest: true

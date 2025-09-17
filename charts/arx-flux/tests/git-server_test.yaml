@@ -1,0 +1,67 @@
+suite: test git server components
+templates:
+  - git-server-deployment.yaml
+  - git-server-service.yaml
+  - git-server-pvc.yaml
+tests:
+  - it: should create git server deployment with correct name
+    template: git-server-deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-flux-git-server
+
+  - it: should create git server service
+    template: git-server-service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-flux-git-server
+
+  - it: should create git data PVC
+    template: git-server-pvc.yaml
+    asserts:
+      - isKind:
+          of: PersistentVolumeClaim
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-flux-git-data
+
+  - it: should use correct git server image
+    template: git-server-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ardge-labs/arx-git-server:1.0.1
+
+  - it: should mount git volume to correct path
+    template: git-server-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /git
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].name
+          value: git-data
+
+  - it: should expose SSH and HTTP ports
+    template: git-server-service.yaml
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: ssh
+            port: 22
+            targetPort: ssh
+            protocol: TCP
+      - contains:
+          path: spec.ports
+          content:
+            name: http
+            port: 80
+            targetPort: http
+            protocol: TCP

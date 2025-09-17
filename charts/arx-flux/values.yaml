@@ -10,10 +10,14 @@ imageRegistry:
   password: ""
 
 # Git server configuration
+# Security Note: Git server requires root privileges for SSH/HTTP services
+# and system file modifications. This is acceptable for internal GitOps
+# infrastructure where the container handles SSH daemon, nginx, and file
+# permission management operations.
 gitServer:
   image:
     repository: ghcr.io/ardge-labs/arx-git-server
-    tag: "1.0.0"
+    tag: "1.0.1"
   
   # Resource requirements
   resources:

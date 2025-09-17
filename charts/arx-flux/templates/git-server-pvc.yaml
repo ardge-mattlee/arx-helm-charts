@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "arx-flux.fullname" . }}-git-repositories
+  name: {{ include "arx-flux.fullname" . }}-git-data
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "arx-flux.gitServerLabels" . | nindent 4 }}

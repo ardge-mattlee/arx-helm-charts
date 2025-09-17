@@ -34,8 +34,8 @@ spec:
         - secretRef:
             name: arx-git-server-config
         volumeMounts:
-        - name: git-repositories
-          mountPath: /git/repositories
+        - name: git-data
+          mountPath: /git
         livenessProbe:
           tcpSocket:
             port: 22
@@ -49,6 +49,6 @@ spec:
         resources:
           {{- toYaml .Values.gitServer.resources | nindent 10 }}
       volumes:
-      - name: git-repositories
+      - name: git-data
         persistentVolumeClaim:
-          claimName: {{ include "arx-flux.fullname" . }}-git-repositories
+          claimName: {{ include "arx-flux.fullname" . }}-git-data
