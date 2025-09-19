@@ -1,9 +1,6 @@
 #!/bin/bash
 set -e
 
-mkdir -p ~/.config/mise
-ln -sf $PWD/.mise.toml ~/.config/mise/config.toml
-
 # Activate mise environment
 eval "$(mise activate bash)"
 
