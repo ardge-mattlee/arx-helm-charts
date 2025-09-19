@@ -13,7 +13,6 @@ Complete Flux GitOps controller with integrated internal Git server. Key compone
 - Flux bootstrap job for GitOps setup
 - Internal Git server deployment (arx-git-server v1.0.1) for private repositories
 - Automatic SSH key generation and management
-- Image registry authentication support
 - Web interface via cgit for repository browsing
 
 ### arx-operator-apps (charts/arx-operator-apps/)
@@ -32,9 +31,7 @@ Kubernetes operator for managing applications on ARX platform. Key components:
 helm lint charts/<chart-name>/
 
 # Template rendering for testing (dry-run to see generated manifests)
-helm template test charts/<chart-name>/ \
-  --set imageRegistry.username=your-username \
-  --set imageRegistry.password=your-password
+helm template test charts/<chart-name>/
 
 # Install locally for development
 helm install <release-name> ./charts/<chart-name>/ \
@@ -67,34 +64,37 @@ kubectl get kustomization -A
 ### Development Environment
 ```bash
 # The repository uses mise for tool management
-# Tools are automatically installed in devcontainer
-mise install  # Install all tools defined in .mise.toml
-mise trust    # Trust the .mise.toml configuration
+# Configuration is in .devcontainer/mise.toml (automatically used in devcontainer)
+mise install  # Install all tools defined in mise.toml
 
-# Available tools via mise:
+# Available tools via mise (from .devcontainer/mise.toml):
 # - helm 3.19.0
 # - kubectl 1.34.1
 # - kind 0.30.0 (for local Kubernetes clusters)
+# - flux2 2.6.4 (Flux CLI for GitOps)
 # - rg 14.1.1 (ripgrep for searching)
 # - node 24.8.0
 # - delta 0.18.2 (enhanced git diff)
-# - uv 0.8.17 (Python package installer)
+# - uv 0.8.18 (Python package installer)
+# - nerdctl 2.1.4 (Docker-compatible container CLI)
+# - ansible 12.0.0
+# - pipx 1.7.1
+# - python 3.13.7
+# - claude-code 1.0.119
 ```
 
 ## Chart Architecture
 
 ### arx-flux Deployment Flow
-1. **Pre-install Hooks** (weight: -10 to -3)
-   - Create namespace
+1. **Pre-install Hooks** (weight: -10)
    - Generate SSH keys via dedicated Job with RBAC
-   - Create image pull secrets if registry auth provided
 
 2. **Main Resources**
    - Git server PVC (`arx-flux-git-data`) - mounts entire `/git` directory
    - Git server Deployment with SSH (port 22) and HTTP (port 80)
    - Git server Service for internal cluster access
 
-3. **Post-install Hooks** (weight: 10-20)
+3. **Post-install Hooks** (weight: 10)
    - Flux bootstrap RBAC setup
    - Flux bootstrap Job that waits for Git server readiness
 
@@ -116,13 +116,13 @@ mise trust    # Trust the .mise.toml configuration
 ### Key Configuration Points
 
 #### arx-flux Values Structure (`values.yaml`)
-- `imageRegistry`: Container registry authentication (optional)
 - `gitServer`: Git server configuration
   - Image: ghcr.io/ardge-labs/arx-git-server:1.0.1
   - Storage: 1Gi PVC for `/git` (includes repositories and ssh-keys)
   - Resources: Optimized at 100m CPU, 128Mi memory
+  - HTTP interface: Optional with basic auth support
 - `flux`: Flux CLI image (v2.6.4)
-- `kubectl`: kubectl image for Jobs (bitnami/kubectl:1.33.4)
+- `kubectl`: kubectl image for Jobs (alpine/kubectl:1.34.1)
 
 #### arx-operator-apps Values Structure (`values.yaml`)
 - `controller`: Main operator configuration
@@ -439,73 +439,11 @@ helm pull oci://ghcr.io/ardge-labs/charts/arx-operator-apps
 
 ## User Instructions from .claude/CLAUDE.md
 
-- .mise.toml should not be automatically committed unless in staging
-- ● 如果我是 Helm chart 使用者或管理員，我期待 README.md 內容會是：
-
-  作為使用者的期待：
-
-  1. 第一眼就知道這是什麼
-
-  - 清楚的產品名稱和一句話描述
-  - 這個 chart 解決什麼問題
-  - 適用於什麼場景
-
-  2. 快速上手
-
-  - 零配置安裝命令 - 我想先跑起來看看
-  - 最簡單的驗證方式 - 怎麼確認安裝成功
-  - 基本使用範例 - 裝完後第一步該做什麼
-
-  3. production 就緒信息
-
-  - 版本要求 - 我的環境是否相容
-  - 資源需求 - 需要多少 CPU/Memory
-  - 依賴需求 - 需要什麼前置條件
-
-  4. 配置指南
-
-  - 常用配置範例 - 不要只有參數表格
-  - 生產環境建議 - 推薦的配置
-  - 安全設定 - 必要的安全考量
-
-  5. 故障排查
-
-  - 常見問題 - 按安裝→運行→使用分類
-  - debug 指令 - 具體的排查命令
-  - 日誌位置 - 去哪裡看錯誤
-
-  作為管理員的期待：
-
-  6. 運維信息
-
-  - 升級策略 - 如何安全升級
-  - 備份恢復 - 重要數據怎麼處理
-  - 監控集成 - 如何接入現有監控
-  - 高可用配置 - production 部署最佳實踐
-
-  7. 安全資訊
-
-  - RBAC 說明 - 需要什麼權限
-  - 網路需求 - 開放什麼端口
-  - 敏感數據 - 有什麼 secrets 需要管理
-
-  8. 架構理解
-
-  - 組件架構圖 - 部署了什麼東西
-  - 數據流向 - 組件間如何交互
-  - 存儲需求 - 什麼數據會持久化
-
-  我不想看到的：
-
-  ❌ 冗長的理論解釋 - 我知道 Kubernetes 是什麼❌ 開發指南 - 我只想用，不想改代碼❌ 過時的範例 - 用已廢棄的 API 版本❌
-  沒有實際命令 - 只有概念沒有操作
-
-  理想的結構優先級：
-
-  1. Overview - 30 秒了解這是什麼
-  2. Quick Start - 2 分鐘跑起來
-  3. Configuration - 5 分鐘配置生產環境
-  4. Troubleshooting - 出問題時的救命稻草
-  5. 其他章節 - 需要時再看
-
-  總結：我要的是「實用手冊」，不是「產品說明書」。
+- mise.toml should not be automatically committed unless in staging
+- When writing README.md for Helm charts, prioritize practical, user-focused documentation:
+  - Start with clear overview and quick start sections
+  - Provide zero-configuration examples that work immediately
+  - Include specific troubleshooting commands, not just concepts
+  - Focus on production-ready configurations and best practices
+  - Avoid lengthy theoretical explanations or development guides
+  - Structure: Overview → Quick Start → Configuration → Troubleshooting → Other sections

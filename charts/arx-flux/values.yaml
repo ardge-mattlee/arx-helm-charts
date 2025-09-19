@@ -1,14 +1,6 @@
 # Default values for arx-flux
 # This chart deploys Flux GitOps with an internal Git server
 
-# Container registry configuration for pulling private images
-imageRegistry:
-  # Registry URL (e.g., ghcr.io, docker.io, quay.io)
-  url: "ghcr.io"
-  # Registry credentials (leave empty for public images)
-  username: ""
-  password: ""
-
 # Git server configuration
 # Security Note: Git server requires root privileges for SSH/HTTP services
 # and system file modifications. This is acceptable for internal GitOps
@@ -50,5 +42,5 @@ flux:
 # kubectl image for jobs
 kubectl:
   image:
-    repository: rancher/kubectl
-    tag: "v1.33.4"
+    repository: alpine/kubectl
+    tag: "1.34.1"

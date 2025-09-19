@@ -21,10 +21,6 @@ spec:
     spec:
       serviceAccountName: {{ include "arx-flux.fullname" . }}-ssh-keygen
       restartPolicy: Never
-      {{- if and .Values.imageRegistry.username .Values.imageRegistry.password }}
-      imagePullSecrets:
-      - name: registry-secret
-      {{- end }}
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000

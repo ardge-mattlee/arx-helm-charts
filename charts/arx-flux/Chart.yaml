@@ -2,7 +2,7 @@ apiVersion: v2
 name: arx-flux
 description: Complete Flux GitOps setup with internal Git server for ARX platform
 type: application
-version: 1.0.0
+version: 1.0.1
 appVersion: "2.6.4"
 home: https://github.com/ardge-labs/arx-helm-charts
 icon: https://fluxcd.io/img/logos/flux-horizontal-color.png

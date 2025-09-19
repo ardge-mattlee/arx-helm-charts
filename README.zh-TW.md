@@ -8,7 +8,7 @@ ARX 基礎架構的生產級 Helm charts：Flux GitOps、Kubernetes operators �
 
 | Chart | 版本 | 描述 |
 |-------|------|------|
-| [arx-flux](./charts/arx-flux/) | 1.0.0 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
+| [arx-flux](./charts/arx-flux/) | 1.0.1 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
 
 ### arx-flux 功能特色
 
@@ -26,8 +26,8 @@ ARX 基礎架構的生產級 Helm charts：Flux GitOps、Kubernetes operators �
 helm install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
 
 # 範例：安裝 arx-flux
-helm install my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
-  --version 1.0.0 \
+helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+  --version 1.0.1 \
   --namespace flux-system \
   --create-namespace
 ```
@@ -109,7 +109,7 @@ spec:
   chart:
     spec:
       chart: arx-flux
-      version: 1.0.0
+      version: 1.0.1
       sourceRef:
         kind: HelmRepository
         name: ardge-charts
