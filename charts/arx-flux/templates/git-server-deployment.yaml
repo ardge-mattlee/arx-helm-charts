@@ -17,10 +17,6 @@ spec:
         {{- include "arx-flux.gitServerSelectorLabels" . | nindent 8 }}
     spec:
       priorityClassName: system-cluster-critical
-      {{- if and .Values.imageRegistry.username .Values.imageRegistry.password }}
-      imagePullSecrets:
-        - name: registry-secret
-      {{- end }}
       containers:
       - name: arx-git-server
         image: {{ .Values.gitServer.image.repository }}:{{ .Values.gitServer.image.tag }}

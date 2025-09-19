@@ -1,27 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
-  "title": "Values",
   "type": "object",
+  "required": ["gitServer", "flux", "kubectl"],
   "properties": {
-    "imageRegistry": {
-      "type": "object",
-      "properties": {
-        "url": {
-          "type": "string",
-          "description": "Container registry URL",
-          "pattern": "^[a-z0-9][a-z0-9-.]+(:[0-9]+)?$"
-        },
-        "username": {
-          "type": "string",
-          "description": "Registry username"
-        },
-        "password": {
-          "type": "string",
-          "description": "Registry password"
-        }
-      },
-      "required": ["url"]
-    },
     "gitServer": {
       "type": "object",
       "required": ["image", "storage"],
@@ -32,10 +13,13 @@
           "properties": {
             "repository": {
               "type": "string",
-              "pattern": "^[a-z0-9-_/.]+$"
+              "pattern": "^[a-z0-9-_./]+$",
+              "description": "Git server image repository"
             },
             "tag": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-_.]+$",
+              "description": "Git server image tag"
             }
           }
         },
@@ -45,26 +29,30 @@
             "requests": {
               "type": "object",
               "properties": {
-                "memory": {
-                  "type": "string",
-                  "pattern": "^[0-9]+(Mi|Gi)$"
-                },
                 "cpu": {
                   "type": "string",
-                  "pattern": "^[0-9]+(m)?$"
+                  "pattern": "^[0-9]+(m)?$",
+                  "description": "CPU request"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(Mi|Gi)$",
+                  "description": "Memory request"
                 }
               }
             },
             "limits": {
               "type": "object",
               "properties": {
-                "memory": {
-                  "type": "string",
-                  "pattern": "^[0-9]+(Mi|Gi)$"
-                },
                 "cpu": {
                   "type": "string",
-                  "pattern": "^[0-9]+(m)?$"
+                  "pattern": "^[0-9]+(m)?$",
+                  "description": "CPU limit"
+                },
+                "memory": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(Mi|Gi)$",
+                  "description": "Memory limit"
                 }
               }
             }
@@ -76,10 +64,12 @@
           "properties": {
             "size": {
               "type": "string",
-              "pattern": "^[0-9]+(Gi|Mi)$"
+              "pattern": "^[0-9]+(Gi|Mi)$",
+              "description": "PVC storage size"
             },
             "storageClassName": {
-              "type": "string"
+              "type": "string",
+              "description": "Storage class name (optional)"
             }
           }
         },
@@ -87,16 +77,19 @@
           "type": "object",
           "properties": {
             "enabled": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "Enable HTTP interface"
             },
             "auth": {
               "type": "object",
               "properties": {
                 "username": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "HTTP auth username"
                 },
                 "password": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "HTTP auth password"
                 }
               }
             }
@@ -114,10 +107,13 @@
           "properties": {
             "repository": {
               "type": "string",
-              "pattern": "^[a-z0-9-_/.]+$"
+              "pattern": "^[a-z0-9-_./]+$",
+              "description": "Flux CLI image repository"
             },
             "tag": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^v?[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "description": "Flux CLI image tag"
             }
           }
         }
@@ -133,14 +129,18 @@
           "properties": {
             "repository": {
               "type": "string",
-              "pattern": "^[a-z0-9-_/.]+$"
+              "pattern": "^[a-z0-9-_./]+$",
+              "description": "Kubectl image repository"
             },
             "tag": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+              "description": "Kubectl image tag"
             }
           }
         }
       }
     }
-  }
+  },
+  "additionalProperties": false
 }

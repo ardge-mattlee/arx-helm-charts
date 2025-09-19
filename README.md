@@ -8,7 +8,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 
 | Chart | Version | Description |
 |-------|---------|-------------|
-| [arx-flux](./charts/arx-flux/) | 1.0.0 | Flux GitOps controller with integrated internal Git server |
+| [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
 
 ### arx-flux Features
 
@@ -26,8 +26,8 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 helm install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
 
 # Example: Install arx-flux
-helm install my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
-  --version 1.0.0 \
+helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+  --version 1.0.1 \
   --namespace flux-system \
   --create-namespace
 ```
@@ -109,7 +109,7 @@ spec:
   chart:
     spec:
       chart: arx-flux
-      version: 1.0.0
+      version: 1.0.1
       sourceRef:
         kind: HelmRepository
         name: ardge-charts

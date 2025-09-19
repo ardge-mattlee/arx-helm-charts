@@ -24,6 +24,14 @@ helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --namespace flux-system \
   --create-namespace
 
+# With HTTP interface enabled (for web-based repository browsing)
+helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+  --namespace flux-system \
+  --create-namespace \
+  --set gitServer.http.enabled=true \
+  --set gitServer.http.auth.username=admin \
+  --set gitServer.http.auth.password=admin
+
 # Wait for installation to complete
 kubectl wait --for=condition=complete job -l app.kubernetes.io/component=flux-bootstrap -n flux-system --timeout=300s
 
@@ -40,12 +48,6 @@ Everything is pre-configured with sensible defaults. Just install and go!
 ### Optional Customizations
 
 ```yaml
-# Private container registry (if needed)
-imageRegistry:
-  url: "your-registry.com"
-  username: "your-username"
-  password: "your-password"
-
 # Git server resources (optimized for Flux-only usage)
 gitServer:
   resources:
@@ -59,8 +61,8 @@ gitServer:
 # Kubectl image version
 kubectl:
   image:
-    repository: bitnami/kubectl
-    tag: "1.33.4"
+    repository: alpine/kubectl
+    tag: "1.34.1"
 ```
 
 ## Architecture
@@ -69,9 +71,7 @@ kubectl:
 
 ```
 1. Helm Install
-   ├─► Pre-install Hooks (weight: -10 to -3)
-   │   ├─► Create namespace
-   │   ├─► Create ImagePullSecret
+   ├─► Pre-install Hooks (weight: -10)
    │   └─► Generate SSH keys & Git server config
    │
    ├─► Main Resources
@@ -79,7 +79,7 @@ kubectl:
    │   ├─► Git Server Deployment
    │   └─► Git Server Service
    │
-   └─► Post-install Hooks (weight: 10-20)
+   └─► Post-install Hooks (weight: 10)
        ├─► Create Flux bootstrap RBAC
        └─► Run Flux bootstrap Job
 ```
@@ -132,7 +132,7 @@ git clone ssh://git@<release-name>-git-server.flux-system.svc.cluster.local/flux
 ### HTTP Access (Debugging)
 ```bash
 # Port forward for local access
-kubectl port-forward -n flux-system svc/git-server 8080:80
+kubectl port-forward -n flux-system svc/<release-name>-git-server 8080:80
 
 # Access web interface
 open http://localhost:8080
@@ -144,7 +144,7 @@ curl -u admin:password http://localhost:8080
 ### External Access (Port Forward)
 ```bash
 # SSH access
-kubectl port-forward -n flux-system svc/git-server 2222:22
+kubectl port-forward -n flux-system svc/<release-name>-git-server 2222:22
 
 # Clone via port-forward
 git clone ssh://git@localhost:2222/flux-manifests.git
@@ -161,7 +161,7 @@ kubectl get pods -n flux-system -l app.kubernetes.io/component=git-server
 kubectl exec -n flux-system deployment/flux-system-source-controller -- flux get all
 
 # View bootstrap logs
-kubectl logs -n flux-system jobs/my-gitops-flux-bootstrap
+kubectl logs -n flux-system jobs/<release-name>-flux-bootstrap
 ```
 
 ### Common Commands
@@ -180,17 +180,17 @@ kubectl get kustomization -A
 
 ```bash
 # Upgrade to latest version
-helm upgrade my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
+helm upgrade arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --namespace flux-system
 
 # Upgrade with new values
-helm upgrade my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
+helm upgrade arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --namespace flux-system \
   --set gitServer.resources.requests.memory=256Mi
 
-# Upgrade to specific version (if needed)
-helm upgrade my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
-  --version 0.2.0 \
+# Upgrade to specific version
+helm upgrade arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+  --version 1.0.1 \
   --namespace flux-system
 ```
 
@@ -198,7 +198,7 @@ helm upgrade my-gitops oci://ghcr.io/ardge-labs/charts/arx-flux \
 
 ```bash
 # Remove the Helm release
-helm uninstall my-gitops -n flux-system
+helm uninstall arx-flux -n flux-system
 
 # Clean up CRDs (if desired)
 kubectl delete crd -l app.kubernetes.io/part-of=flux
@@ -214,7 +214,7 @@ kubectl delete namespace flux-system
 #### SSH Key Generation Failed
 ```bash
 # Check SSH keygen job logs
-kubectl logs -n flux-system jobs/my-gitops-ssh-keygen
+kubectl logs -n flux-system jobs/<release-name>-ssh-keygen
 
 # Manual secret creation
 kubectl create secret generic flux-system \
@@ -232,13 +232,13 @@ kubectl describe pod -n flux-system -l app.kubernetes.io/component=git-server
 kubectl get pvc -n flux-system
 
 # View Git Server logs
-kubectl logs -n flux-system deployment/my-gitops-git-server
+kubectl logs -n flux-system deployment/<release-name>-git-server
 ```
 
 #### Bootstrap Failed
 ```bash
 # Check bootstrap job logs
-kubectl logs -n flux-system jobs/my-gitops-flux-bootstrap
+kubectl logs -n flux-system jobs/<release-name>-flux-bootstrap
 
 # Manual bootstrap (for debugging)
 kubectl run flux-debug --rm -it --restart=Never \
@@ -278,7 +278,6 @@ See [values.yaml](./values.yaml) for complete configuration options.
 
 ### Key Configuration Sections
 
-- **`imageRegistry`**: Private container registry credentials (optional)
 - **`gitServer`**: Git server image, resources, and storage
 - **`flux`**: Flux CLI image and version
 - **`kubectl`**: Kubectl image for Jobs
