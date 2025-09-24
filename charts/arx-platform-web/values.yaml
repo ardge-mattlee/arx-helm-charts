@@ -1,0 +1,21 @@
+# Default values for arx-platform-web
+# This chart deploys the ARX Platform Web application
+
+# Platform web deployment configuration
+platformWeb:
+  replicas: 1
+
+  # Container image configuration
+  image:
+    repository: ghcr.io/ardge-labs/arx-platform-web
+    tag: "dev"
+    pullPolicy: Always
+
+  # Resource requirements
+  resources:
+    limits:
+      cpu: 100m
+      memory: 64Mi
+    requests:
+      cpu: 50m
+      memory: 32Mi

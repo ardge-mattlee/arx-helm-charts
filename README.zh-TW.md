@@ -11,6 +11,7 @@
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | 用於管理 ARX 平台應用程式的 Kubernetes 操作器 |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | ARX 平台基礎架構的核心應用服務 |
+| [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | ARX 平台使用者界面的靜態網頁前端 |
 
 ### Chart 功能
 
@@ -32,6 +33,12 @@
 - ✅ **生產就緒部署**：資源管理和健康檢查
 - ✅ **零設定**：立即部署的合理預設值
 - ✅ **可設定資源**：可自訂的 CPU 和記憶體配置
+
+#### arx-platform-web
+- ✅ **靜態網頁前端**：ARX 平台使用者界面
+- ✅ **輕量化部署**：針對靜態內容服務最佳化
+- ✅ **最小資源**：網頁伺服器的高效資源使用
+- ✅ **生產就緒**：安全上下文和健康監控
 
 ### 所有 Charts 包含
 - ✅ **全面測試**：使用 helm-unittest 框架的單元測試
@@ -58,6 +65,11 @@ helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-ope
 
 # 範例：安裝/升級 arx-platform-core
 helm upgrade --install arx-platform-core oci://ghcr.io/ardge-labs/charts/arx-platform-core \
+  --namespace arx-system \
+  --create-namespace
+
+# 範例：安裝/升級 arx-platform-web
+helm upgrade --install arx-platform-web oci://ghcr.io/ardge-labs/charts/arx-platform-web \
   --namespace arx-system \
   --create-namespace
 ```

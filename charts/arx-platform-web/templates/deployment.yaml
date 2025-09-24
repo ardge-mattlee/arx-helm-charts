@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arx-platform-web.fullname" . }}
+  labels:
+    {{- include "arx-platform-web.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.platformWeb.replicas }}
+  selector:
+    matchLabels:
+      {{- include "arx-platform-web.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "arx-platform-web.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - name: {{ .Chart.Name }}
+        image: "{{ .Values.platformWeb.image.repository }}:{{ .Values.platformWeb.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.platformWeb.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: 80
+          protocol: TCP
+        resources:
+          {{- toYaml .Values.platformWeb.resources | nindent 10 }}
