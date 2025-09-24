@@ -1,0 +1,16 @@
+apiVersion: v2
+name: arx-platform-core
+description: A Helm chart for ARX Platform Core deployment
+type: application
+version: 0.1.0
+appVersion: "dev"
+keywords:
+  - arx
+  - platform
+  - core
+home: https://github.com/ardge-labs/arx-helm-charts
+sources:
+  - https://github.com/ardge-labs/arx-helm-charts
+maintainers:
+  - name: ARX Team
+    email: support@ardge.com

@@ -19,8 +19,8 @@ This Helm chart deploys a complete Kubernetes operator solution including:
 ## Quick Start
 
 ```bash
-# Simple installation - minimal configuration required!
-helm install arx-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
+# Simple installation/upgrade - minimal configuration required!
+helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
   --namespace arx-system \
   --create-namespace
 
@@ -77,7 +77,7 @@ controller:
 | `controller.replicas` | Number of controller replicas | `1` |
 | `controller.image.repository` | Container image repository | `ghcr.io/ardge-labs/arx-operator-apps` |
 | `controller.image.tag` | Container image tag | `"dev"` |
-| `controller.image.pullPolicy` | Image pull policy (optional) | `IfNotPresent` |
+| `controller.image.pullPolicy` | Image pull policy | `Always` |
 | `controller.resources.limits.cpu` | CPU limit | `500m` |
 | `controller.resources.limits.memory` | Memory limit | `256Mi` |
 | `controller.resources.requests.cpu` | CPU request | `100m` |
@@ -154,7 +154,7 @@ controller:
 ### Metrics Access (Monitoring)
 ```bash
 # Port forward to metrics endpoint
-kubectl port-forward -n arx-system svc/my-operator-arx-operator-apps-metrics 8443:8443
+kubectl port-forward -n arx-system svc/arx-operator-apps-arx-operator-apps-metrics 8443:8443
 
 # View Prometheus metrics
 curl -k https://localhost:8443/metrics
@@ -166,13 +166,13 @@ open https://localhost:8443/metrics
 ### Logs Access (Debugging)
 ```bash
 # View live logs
-kubectl logs -n arx-system deployment/my-operator-arx-operator-apps-controller -f
+kubectl logs -n arx-system deployment/arx-operator-apps-arx-operator-apps-controller -f
 
 # View specific container logs
 kubectl logs -n arx-system -l control-plane=controller-manager -c manager
 
 # Get recent logs
-kubectl logs -n arx-system deployment/my-operator-arx-operator-apps-controller --tail=100
+kubectl logs -n arx-system deployment/arx-operator-apps-arx-operator-apps-controller --tail=100
 ```
 
 ### CRD Access (Management)
@@ -201,7 +201,7 @@ kubectl get pods -n arx-system -l control-plane=controller-manager
 kubectl describe deployment -n arx-system -l control-plane=controller-manager
 
 # View operator logs
-kubectl logs -n arx-system deployment/my-operator-arx-operator-apps-controller
+kubectl logs -n arx-system deployment/arx-operator-apps-arx-operator-apps-controller
 ```
 
 ### Metrics
@@ -209,7 +209,7 @@ Access Prometheus-compatible metrics:
 
 ```bash
 # Port forward to metrics endpoint
-kubectl port-forward -n arx-system svc/my-operator-arx-operator-apps-metrics 8443:8443
+kubectl port-forward -n arx-system svc/arx-operator-apps-arx-operator-apps-metrics 8443:8443
 
 # View metrics
 curl -k https://localhost:8443/metrics
@@ -231,21 +231,21 @@ kubectl get crd applications.apps.arx.ardge.com -o yaml
 
 ```bash
 # Upgrade to latest version
-helm upgrade my-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps
+helm upgrade arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps
 
 # Upgrade with new values
-helm upgrade my-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
+helm upgrade arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
   --set controller.image.tag=v1.1.0
 
 # Upgrade to specific version (if needed)
-helm upgrade my-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps --version 0.2.0
+helm upgrade arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps --version 0.2.0
 ```
 
 ## Uninstalling
 
 ```bash
 # Uninstall the release
-helm uninstall my-operator
+helm uninstall arx-operator-apps
 
 # Note: CRDs are preserved by default
 # To remove CRDs manually:
@@ -271,7 +271,7 @@ kubectl get events -n arx-system --field-selector reason=Failed
 #### RBAC Permission Denied
 ```bash
 # Test ServiceAccount permissions
-kubectl auth can-i create applications --as=system:serviceaccount:arx-system:my-operator-controller-manager
+kubectl auth can-i create applications --as=system:serviceaccount:arx-system:arx-operator-apps-controller-manager
 
 # Check ClusterRole bindings
 kubectl get clusterrolebinding -o yaml | grep -A10 -B5 arx-operator
@@ -300,29 +300,29 @@ kubectl get crd | grep applications
 kubectl describe application my-app -n default
 
 # View controller logs
-kubectl logs -n arx-system deployment/my-operator-arx-operator-apps-controller -f
+kubectl logs -n arx-system deployment/arx-operator-apps-arx-operator-apps-controller -f
 
 # Check controller events
-kubectl get events -n arx-system --field-selector involvedObject.name=my-operator-arx-operator-apps-controller
+kubectl get events -n arx-system --field-selector involvedObject.name=arx-operator-apps-arx-operator-apps-controller
 ```
 
 #### Metrics Endpoint Not Accessible
 ```bash
 # Check Service status
-kubectl get svc -n arx-system my-operator-arx-operator-apps-metrics
+kubectl get svc -n arx-system arx-operator-apps-arx-operator-apps-metrics
 
 # Test endpoint connectivity
-kubectl run debug --rm -it --restart=Never --image=curlimages/curl -- curl -k https://my-operator-arx-operator-apps-metrics.arx-system.svc.cluster.local:8443/metrics
+kubectl run debug --rm -it --restart=Never --image=curlimages/curl -- curl -k https://arx-operator-apps-arx-operator-apps-metrics.arx-system.svc.cluster.local:8443/metrics
 
 # Check Service endpoints
-kubectl get endpoints -n arx-system my-operator-arx-operator-apps-metrics
+kubectl get endpoints -n arx-system arx-operator-apps-arx-operator-apps-metrics
 ```
 
 ### Debug Commands
 
 ```bash
 # Check all operator resources
-kubectl get all -n arx-system -l app.kubernetes.io/instance=my-operator
+kubectl get all -n arx-system -l app.kubernetes.io/instance=arx-operator-apps
 
 # View all events in namespace
 kubectl get events -n arx-system --sort-by='.lastTimestamp'
@@ -331,7 +331,7 @@ kubectl get events -n arx-system --sort-by='.lastTimestamp'
 kubectl get crd,clusterrole,clusterrolebinding,serviceaccount -o wide | grep arx-operator
 
 # Manual operator restart
-kubectl rollout restart deployment -n arx-system my-operator-arx-operator-apps-controller
+kubectl rollout restart deployment -n arx-system arx-operator-apps-arx-operator-apps-controller
 ```
 
 ## Values Reference

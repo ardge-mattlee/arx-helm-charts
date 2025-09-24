@@ -1,0 +1,21 @@
+# Default values for arx-platform-core
+# This chart deploys the ARX Platform Core application
+
+# Platform core deployment configuration
+platformCore:
+  replicas: 1
+
+  # Container image configuration
+  image:
+    repository: ghcr.io/ardge-labs/arx-platform-core
+    tag: "dev"
+    pullPolicy: Always
+
+  # Resource requirements
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
