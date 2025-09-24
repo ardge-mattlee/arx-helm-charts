@@ -23,6 +23,20 @@ Kubernetes operator for managing applications on ARX platform. Key components:
 - Prometheus metrics endpoint for monitoring and observability
 - Health probes for liveness and readiness checks
 
+### arx-platform-core (charts/arx-platform-core/)
+Core backend service for ARX platform. Key components:
+- Simple deployment with configurable replicas
+- Service exposing HTTP endpoint on port 8080
+- Resource-efficient with minimal CPU/memory requirements
+- Container image: ghcr.io/ardge-labs/arx-platform-core
+
+### arx-platform-web (charts/arx-platform-web/)
+Frontend web application for ARX platform. Key components:
+- Simple deployment with configurable replicas
+- Service exposing HTTP endpoint on port 80
+- Lightweight resource allocation optimized for web serving
+- Container image: ghcr.io/ardge-labs/arx-platform-web
+
 ## Common Development Commands
 
 ### Helm Operations
@@ -155,18 +169,26 @@ mise install  # Install all tools defined in mise.toml
 # Validate chart syntax and structure
 helm lint charts/arx-flux/
 helm lint charts/arx-operator-apps/
+helm lint charts/arx-platform-core/
+helm lint charts/arx-platform-web/
 
 # Dry-run to preview generated manifests
 helm template test charts/arx-flux/ --debug
 helm template test charts/arx-operator-apps/ --debug
+helm template test charts/arx-platform-core/ --debug
+helm template test charts/arx-platform-web/ --debug
 
 # Validate against schema
 helm template test charts/arx-flux/ --validate
 helm template test charts/arx-operator-apps/ --validate
+helm template test charts/arx-platform-core/ --validate
+helm template test charts/arx-platform-web/ --validate
 
 # Run unit tests (helm-unittest plugin required)
 helm unittest charts/arx-flux/
 helm unittest charts/arx-operator-apps/
+helm unittest charts/arx-platform-core/
+helm unittest charts/arx-platform-web/
 
 # Install helm-unittest plugin if not available
 helm plugin install https://github.com/helm-unittest/helm-unittest.git
@@ -197,6 +219,26 @@ helm install test-operator ./charts/arx-operator-apps/ \
 kubectl wait --for=condition=available deployment -l control-plane=controller-manager -n arx-system --timeout=300s
 kubectl get pods -n arx-system
 kubectl get crd applications.apps.arx.ardge.com
+
+# Test arx-platform-core installation
+helm install test-core ./charts/arx-platform-core/ \
+  --namespace arx-platform \
+  --create-namespace \
+  --wait --timeout 5m
+
+# Verify arx-platform-core installation
+kubectl wait --for=condition=available deployment -l app.kubernetes.io/name=arx-platform-core -n arx-platform --timeout=300s
+kubectl get pods -n arx-platform
+
+# Test arx-platform-web installation
+helm install test-web ./charts/arx-platform-web/ \
+  --namespace arx-platform \
+  --create-namespace \
+  --wait --timeout 5m
+
+# Verify arx-platform-web installation
+kubectl wait --for=condition=available deployment -l app.kubernetes.io/name=arx-platform-web -n arx-platform --timeout=300s
+kubectl get pods -n arx-platform
 ```
 
 ## Troubleshooting Commands
@@ -239,6 +281,36 @@ kubectl get crd applications.apps.arx.ardge.com -o yaml
 kubectl port-forward -n arx-system svc/<release-name>-metrics 8443:8443
 ```
 
+### arx-platform-core Troubleshooting
+```bash
+# Check deployment status
+kubectl describe deployment -n arx-platform -l app.kubernetes.io/name=arx-platform-core
+
+# View application logs
+kubectl logs -n arx-platform deployment/<release-name> -f
+
+# Check service endpoints
+kubectl get endpoints -n arx-platform -l app.kubernetes.io/name=arx-platform-core
+
+# Port forward for local testing
+kubectl port-forward -n arx-platform svc/<release-name> 8080:8080
+```
+
+### arx-platform-web Troubleshooting
+```bash
+# Check deployment status
+kubectl describe deployment -n arx-platform -l app.kubernetes.io/name=arx-platform-web
+
+# View application logs
+kubectl logs -n arx-platform deployment/<release-name> -f
+
+# Check service endpoints
+kubectl get endpoints -n arx-platform -l app.kubernetes.io/name=arx-platform-web
+
+# Port forward for local testing
+kubectl port-forward -n arx-platform svc/<release-name> 8080:80
+```
+
 ## Unit Testing
 
 ### Test Structure
@@ -254,6 +326,16 @@ charts/arx-operator-apps/tests/
 ├── basic_test.yaml             # Basic chart functionality tests
 ├── crd_test.yaml               # CRD installation and validation tests
 ├── deployment_test.yaml        # Controller deployment tests
+└── values_test.yaml            # Values configuration tests
+
+charts/arx-platform-core/tests/
+├── basic_test.yaml             # Basic chart functionality tests
+├── deployment_test.yaml        # Deployment configuration tests
+└── values_test.yaml            # Values configuration tests
+
+charts/arx-platform-web/tests/
+├── basic_test.yaml             # Basic chart functionality tests
+├── deployment_test.yaml        # Deployment configuration tests
 └── values_test.yaml            # Values configuration tests
 ```
 
@@ -427,19 +509,24 @@ helm push arx-flux-1.0.0.tgz oci://ghcr.io/ardge-labs/charts
 # Install directly from OCI registry
 helm install my-release oci://ghcr.io/ardge-labs/charts/arx-flux
 helm install my-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps
+helm install my-core oci://ghcr.io/ardge-labs/charts/arx-platform-core
+helm install my-web oci://ghcr.io/ardge-labs/charts/arx-platform-web
 
 # Install specific version
 helm install my-release oci://ghcr.io/ardge-labs/charts/arx-flux --version 1.0.0
 helm install my-operator oci://ghcr.io/ardge-labs/charts/arx-operator-apps --version 0.1.0
+helm install my-core oci://ghcr.io/ardge-labs/charts/arx-platform-core --version 0.1.0
+helm install my-web oci://ghcr.io/ardge-labs/charts/arx-platform-web --version 0.1.0
 
 # Pull chart for inspection
 helm pull oci://ghcr.io/ardge-labs/charts/arx-flux
 helm pull oci://ghcr.io/ardge-labs/charts/arx-operator-apps
+helm pull oci://ghcr.io/ardge-labs/charts/arx-platform-core
+helm pull oci://ghcr.io/ardge-labs/charts/arx-platform-web
 ```
 
 ## User Instructions from .claude/CLAUDE.md
 
-- mise.toml should not be automatically committed unless in staging
 - When writing README.md for Helm charts, prioritize practical, user-focused documentation:
   - Start with clear overview and quick start sections
   - Provide zero-configuration examples that work immediately

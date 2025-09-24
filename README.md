@@ -11,6 +11,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | Core application services for the ARX platform infrastructure |
+| [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | Static web frontend for the ARX platform user interface |
 
 ### Chart Features
 
@@ -32,6 +33,12 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 - ✅ **Production-ready Deployment**: Resource management and health checks
 - ✅ **Zero Configuration**: Sensible defaults for immediate deployment
 - ✅ **Configurable Resources**: Customizable CPU and memory allocation
+
+#### arx-platform-web
+- ✅ **Static Web Frontend**: User interface for ARX platform
+- ✅ **Lightweight Deployment**: Optimized for static content serving
+- ✅ **Minimal Resources**: Efficient resource usage for web servers
+- ✅ **Production Ready**: Security contexts and health monitoring
 
 ### All Charts Include
 - ✅ **Comprehensive Testing**: Unit tests with helm-unittest framework
@@ -58,6 +65,11 @@ helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-ope
 
 # Example: Install/upgrade arx-platform-core
 helm upgrade --install arx-platform-core oci://ghcr.io/ardge-labs/charts/arx-platform-core \
+  --namespace arx-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-platform-web
+helm upgrade --install arx-platform-web oci://ghcr.io/ardge-labs/charts/arx-platform-web \
   --namespace arx-system \
   --create-namespace
 ```
