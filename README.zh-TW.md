@@ -2,33 +2,63 @@
 
 *[English](README.md) | [繁體中文](README.zh-TW.md)*
 
-ARX 基礎架構的生產級 Helm charts：Flux GitOps、Kubernetes operators 和雲原生工具。
+為 ARX 基礎架構提供生產就緒的 Helm Charts：Flux GitOps、Kubernetes 操作器及雲原生工具。
 
 ## 可用 Charts
 
 | Chart | 版本 | 描述 |
-|-------|------|------|
+|-------|-----|-----|
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
+| [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | 用於管理 ARX 平台應用程式的 Kubernetes 操作器 |
+| [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | ARX 平台基礎架構的核心應用服務 |
 
-### arx-flux 功能特色
+### Chart 功能
 
-- ✅ **完整 GitOps 設定**：整合內部 Git 伺服器的 Flux 控制器
-- ✅ **零配置設定**：SSH 金鑰和機密自動產生
-- ✅ **生產就緒**：安全性上下文、RBAC 和資源限制
-- ✅ **Web 介面**：內建 cgit 用於存儲庫瀏覽
-- ✅ **全面測試**：使用 helm-unittest 框架進行單元測試
-- ✅ **CI/CD 就緒**：自動化驗證和安全性掃描
+#### arx-flux
+- ✅ **完整的 GitOps 設定**：整合內部 Git 伺服器的 Flux 控制器
+- ✅ **零設定**：SSH 金鑰和密鑰自動產生
+- ✅ **生產就緒**：安全上下文、RBAC 和資源限制
+- ✅ **網頁介面**：內建 cgit 用於存放庫瀏覽
+
+#### arx-operator-apps
+- ✅ **Kubernetes 操作器**：完整的 Application 自定義資源管理操作器
+- ✅ **自定義資源定義**：`applications.apps.arx.ardge.com/v1alpha1`
+- ✅ **全面的 RBAC**：具有多種權限等級的角色式存取控制
+- ✅ **Prometheus 指標**：內建監控指標端點
+- ✅ **健康監控**：存活和就緒探測
+
+#### arx-platform-core
+- ✅ **核心平台服務**：重要的 ARX 基礎架構管理
+- ✅ **生產就緒部署**：資源管理和健康檢查
+- ✅ **零設定**：立即部署的合理預設值
+- ✅ **可設定資源**：可自訂的 CPU 和記憶體配置
+
+### 所有 Charts 包含
+- ✅ **全面測試**：使用 helm-unittest 框架的單元測試
+- ✅ **CI/CD 就緒**：自動驗證和安全掃描
+- ✅ **安全最佳實務**：非 root 執行，最小權限
+- ✅ **架構驗證**：values 的 JSON 架構驗證
 
 ## 快速開始
 
 ```bash
-# 從 OCI registry 安裝 chart
-helm install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
+# 從 OCI 儲存庫安裝或升級 chart
+helm upgrade --install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
 
-# 範例：安裝 arx-flux
-helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+# 範例：安裝/升級 arx-flux
+helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --version 1.0.1 \
   --namespace flux-system \
+  --create-namespace
+
+# 範例：安裝/升級 arx-operator-apps
+helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
+  --namespace arx-system \
+  --create-namespace
+
+# 範例：安裝/升級 arx-platform-core
+helm upgrade --install arx-platform-core oci://ghcr.io/ardge-labs/charts/arx-platform-core \
+  --namespace arx-system \
   --create-namespace
 ```
 
@@ -42,28 +72,28 @@ cd arx-helm-charts
 # 透過 mise 安裝工具
 mise install
 
-# 檢查 chart 語法
+# 檢查 charts
 helm lint charts/<chart-name>/
 
-# 執行單元測試（需要時安裝外掛）
+# 執行單元測試 (需要時安裝外掛)
 helm plugin install https://github.com/helm-unittest/helm-unittest.git
 helm unittest charts/<chart-name>/
 
-# 測試 chart 模板化
+# 測試 chart 模板
 helm template test charts/<chart-name>/ --debug
 
-# 從本地安裝
-helm install my-release ./charts/<chart-name>/ \
+# 從本地安裝/升級
+helm upgrade --install my-release ./charts/<chart-name>/ \
   --namespace <namespace> \
   --create-namespace
 ```
 
-## CI/CD 管道
+## CI/CD 流水線
 
-此儲存庫使用 GitHub Actions 進行自動化 chart 驗證和發布：
+此儲存庫使用 GitHub Actions 進行自動化 chart 驗證和發佈：
 
-- **Chart 驗證**：全面驗證包括結構、語法、單元測試和安全性掃描
-- **發布 Charts**：當變更合併時自動發布已驗證的 chart 到 GHCR
+- **Chart 驗證**：包括結構、語法、單元測試和安全掃描的全面驗證
+- **發佈 Charts**：當變更合併時，自動發佈已驗證的 charts 到 GHCR
 
 ### 手動工作流程
 
@@ -71,20 +101,20 @@ helm install my-release ./charts/<chart-name>/ \
 # 手動觸發驗證
 # 前往 Actions → Chart Validation → Run workflow
 
-# 手動觸發發布
+# 手動觸發發佈
 # 前往 Actions → Release Charts → Run workflow
 ```
 
 ## 貢獻
 
-1. Fork 此儲存庫
-2. 建立功能分支 (`git checkout -b feature/amazing-feature`)
+1. Fork 儲存庫
+2. 建立你的功能分支 (`git checkout -b feature/amazing-feature`)
 3. 如需要，更新 `Chart.yaml` 中的 chart 版本
-4. 提交變更 (`git commit -m 'Add amazing feature'`)
+4. 提交你的變更 (`git commit -m 'Add amazing feature'`)
 5. 推送到分支 (`git push origin feature/amazing-feature`)
-6. 開啟 Pull Request（觸發自動驗證）
+6. 開啟 Pull Request (觸發自動驗證)
 
-## 使用 Flux
+## 與 Flux 一起使用
 
 透過 Flux GitOps 安裝 charts：
 
@@ -117,4 +147,4 @@ spec:
 
 ## 授權條款
 
-本專案採用專有授權條款 - 詳細資訊請參閱 [LICENSE](LICENSE) 檔案。
+此專案採用專有授權條款 - 詳情請參閱 [LICENSE](LICENSE) 檔案。
