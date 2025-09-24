@@ -2,6 +2,7 @@
 set -e
 
 # Setup mise
+mise trust
 mise install
 echo 'eval "$(mise activate bash)"' | sudo tee -a $HOME/.bashrc /root/.bashrc
 
