@@ -4,7 +4,7 @@
 
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
-    "ghcr.io/devcontainers-extra/features/mise:1": {}
+    "ghcr.io/ardge-labs/devcontainer-features/mise:1": {}
   },
 
   "runArgs": [
@@ -14,6 +14,7 @@
   "customizations": {
     "vscode": {
       "settings": {
+        "dev.containers.dockerCredentialHelper": false,
         "terminal.integrated.shell.linux": "/bin/bash"
       },
       "extensions": [
