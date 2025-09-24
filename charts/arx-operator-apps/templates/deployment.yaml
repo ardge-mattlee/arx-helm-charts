@@ -25,7 +25,7 @@ spec:
         command:
         - /manager
         image: {{ .Values.controller.image.repository }}:{{ .Values.controller.image.tag }}
-        imagePullPolicy: {{ .Values.controller.image.pullPolicy | default "IfNotPresent" }}
+        imagePullPolicy: {{ .Values.controller.image.pullPolicy }}
         livenessProbe:
           httpGet:
             path: /healthz

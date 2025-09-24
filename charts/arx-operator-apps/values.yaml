@@ -9,6 +9,7 @@ controller:
   image:
     repository: ghcr.io/ardge-labs/arx-operator-apps
     tag: "dev"
+    pullPolicy: Always
 
   # Resource requirements
   resources:

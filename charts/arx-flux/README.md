@@ -19,13 +19,13 @@ This Helm chart deploys a complete GitOps solution including:
 ## Quick Start
 
 ```bash
-# Simple installation - no configuration required!
-helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+# Simple installation/upgrade - no configuration required!
+helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --namespace flux-system \
   --create-namespace
 
 # With HTTP interface enabled (for web-based repository browsing)
-helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --namespace flux-system \
   --create-namespace \
   --set gitServer.http.enabled=true \

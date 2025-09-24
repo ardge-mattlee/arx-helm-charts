@@ -9,26 +9,56 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | Chart | Version | Description |
 |-------|---------|-------------|
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
+| [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
+| [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | Core application services for the ARX platform infrastructure |
 
-### arx-flux Features
+### Chart Features
 
+#### arx-flux
 - ✅ **Complete GitOps Setup**: Flux controllers with integrated internal Git server
 - ✅ **Zero Configuration**: SSH keys and secrets auto-generated
 - ✅ **Production Ready**: Security contexts, RBAC, and resource limits
 - ✅ **Web Interface**: Built-in cgit for repository browsing
+
+#### arx-operator-apps
+- ✅ **Kubernetes Operator**: Complete operator for Application custom resource management
+- ✅ **Custom Resource Definitions**: `applications.apps.arx.ardge.com/v1alpha1`
+- ✅ **Comprehensive RBAC**: Role-based access control with multiple permission levels
+- ✅ **Prometheus Metrics**: Built-in metrics endpoint for monitoring
+- ✅ **Health Monitoring**: Liveness and readiness probes
+
+#### arx-platform-core
+- ✅ **Core Platform Services**: Essential ARX infrastructure management
+- ✅ **Production-ready Deployment**: Resource management and health checks
+- ✅ **Zero Configuration**: Sensible defaults for immediate deployment
+- ✅ **Configurable Resources**: Customizable CPU and memory allocation
+
+### All Charts Include
 - ✅ **Comprehensive Testing**: Unit tests with helm-unittest framework
 - ✅ **CI/CD Ready**: Automated validation and security scanning
+- ✅ **Security Best Practices**: Non-root execution, minimal privileges
+- ✅ **Schema Validation**: JSON schema validation for values
 
 ## Quick Start
 
 ```bash
-# Install a chart from OCI registry
-helm install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
+# Install or upgrade a chart from OCI registry
+helm upgrade --install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
 
-# Example: Install arx-flux
-helm install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
+# Example: Install/upgrade arx-flux
+helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --version 1.0.1 \
   --namespace flux-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-operator-apps
+helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
+  --namespace arx-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-platform-core
+helm upgrade --install arx-platform-core oci://ghcr.io/ardge-labs/charts/arx-platform-core \
+  --namespace arx-system \
   --create-namespace
 ```
 
@@ -52,8 +82,8 @@ helm unittest charts/<chart-name>/
 # Test chart templating
 helm template test charts/<chart-name>/ --debug
 
-# Install from local
-helm install my-release ./charts/<chart-name>/ \
+# Install/upgrade from local
+helm upgrade --install my-release ./charts/<chart-name>/ \
   --namespace <namespace> \
   --create-namespace
 ```

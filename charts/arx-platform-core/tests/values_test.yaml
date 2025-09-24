@@ -1,0 +1,48 @@
+suite: test values configuration
+templates:
+  - deployment.yaml
+  - service.yaml
+tests:
+  - it: should use custom image when provided
+    set:
+      platformCore.image.repository: custom-platform-core
+      platformCore.image.tag: custom-tag
+      platformCore.image.pullPolicy: IfNotPresent
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: custom-platform-core:custom-tag
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: IfNotPresent
+
+  - it: should configure custom replicas
+    set:
+      platformCore.replicas: 3
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
+
+  - it: should configure custom resources
+    set:
+      platformCore.resources.limits.cpu: 1000m
+      platformCore.resources.limits.memory: 512Mi
+      platformCore.resources.requests.cpu: 200m
+      platformCore.resources.requests.memory: 256Mi
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: 1000m
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 512Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 200m
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 256Mi

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Values",
+  "type": "object",
+  "properties": {
+    "platformCore": {
+      "type": "object",
+      "description": "Platform core deployment configuration",
+      "properties": {
+        "replicas": {
+          "type": "integer",
+          "description": "Number of replicas for the deployment",
+          "minimum": 1,
+          "default": 1
+        },
+        "image": {
+          "type": "object",
+          "description": "Container image configuration",
+          "properties": {
+            "repository": {
+              "type": "string",
+              "description": "Container image repository",
+              "default": "ghcr.io/ardge-labs/arx-platform-core"
+            },
+            "tag": {
+              "type": "string",
+              "description": "Container image tag",
+              "default": "dev"
+            },
+            "pullPolicy": {
+              "type": "string",
+              "description": "Image pull policy",
+              "enum": ["Always", "Never", "IfNotPresent"],
+              "default": "Always"
+            }
+          },
+          "required": ["repository", "tag", "pullPolicy"]
+        },
+        "resources": {
+          "type": "object",
+          "description": "Resource requirements",
+          "properties": {
+            "limits": {
+              "type": "object",
+              "description": "Resource limits",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "description": "CPU limit",
+                  "default": "500m"
+                },
+                "memory": {
+                  "type": "string",
+                  "description": "Memory limit",
+                  "default": "256Mi"
+                }
+              }
+            },
+            "requests": {
+              "type": "object",
+              "description": "Resource requests",
+              "properties": {
+                "cpu": {
+                  "type": "string",
+                  "description": "CPU request",
+                  "default": "100m"
+                },
+                "memory": {
+                  "type": "string",
+                  "description": "Memory request",
+                  "default": "128Mi"
+                }
+              }
+            }
+          }
+        }
+      },
+      "required": ["replicas", "image"]
+    }
+  },
+  "required": ["platformCore"]
+}
