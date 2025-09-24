@@ -123,3 +123,4 @@ $RECYCLE.BIN/
 # custom
 .claude/
 *.tgz
+mise.toml
