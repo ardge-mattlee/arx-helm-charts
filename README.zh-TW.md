@@ -10,6 +10,7 @@
 |-------|-----|-----|
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | 用於管理 ARX 平台應用程式的 Kubernetes 操作器 |
+| [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | 用於管理 ARX 平台 AI 模型的 Kubernetes 操作器 |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | ARX 平台基礎架構的核心應用服務 |
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | ARX 平台使用者界面的靜態網頁前端 |
 
@@ -27,6 +28,13 @@
 - ✅ **全面的 RBAC**：具有多種權限等級的角色式存取控制
 - ✅ **Prometheus 指標**：內建監控指標端點
 - ✅ **健康監控**：存活和就緒探測
+
+#### arx-operator-models
+- ✅ **AI 模型操作器**：用於 AI 模型生命週期管理的 Kubernetes 操作器
+- ✅ **資源管理**：模型部署的高效資源配置
+- ✅ **全面的 RBAC**：安全的角色式存取控制
+- ✅ **Prometheus 指標**：內建指標端點（連接埠 8443）
+- ✅ **生產安全性**：非 root 執行，最小權限
 
 #### arx-platform-core
 - ✅ **核心平台服務**：重要的 ARX 基礎架構管理
@@ -60,6 +68,11 @@ helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
 
 # 範例：安裝/升級 arx-operator-apps
 helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
+  --namespace arx-system \
+  --create-namespace
+
+# 範例：安裝/升級 arx-operator-models
+helm upgrade --install arx-operator-models oci://ghcr.io/ardge-labs/charts/arx-operator-models \
   --namespace arx-system \
   --create-namespace
 

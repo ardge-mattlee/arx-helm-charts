@@ -10,6 +10,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 |-------|---------|-------------|
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
+| [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | Kubernetes operator for managing AI models on ARX platform |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | Core application services for the ARX platform infrastructure |
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | Static web frontend for the ARX platform user interface |
 
@@ -27,6 +28,13 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 - ✅ **Comprehensive RBAC**: Role-based access control with multiple permission levels
 - ✅ **Prometheus Metrics**: Built-in metrics endpoint for monitoring
 - ✅ **Health Monitoring**: Liveness and readiness probes
+
+#### arx-operator-models
+- ✅ **AI Model Operator**: Kubernetes operator for AI model lifecycle management
+- ✅ **Resource Management**: Efficient resource allocation for model deployments
+- ✅ **Comprehensive RBAC**: Secure role-based access control
+- ✅ **Prometheus Metrics**: Built-in metrics endpoint on port 8443
+- ✅ **Production Security**: Non-root execution with minimal privileges
 
 #### arx-platform-core
 - ✅ **Core Platform Services**: Essential ARX infrastructure management
@@ -60,6 +68,11 @@ helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
 
 # Example: Install/upgrade arx-operator-apps
 helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-operator-apps \
+  --namespace arx-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-operator-models
+helm upgrade --install arx-operator-models oci://ghcr.io/ardge-labs/charts/arx-operator-models \
   --namespace arx-system \
   --create-namespace
 
