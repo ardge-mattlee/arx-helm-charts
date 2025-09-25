@@ -45,6 +45,34 @@ Kubernetes operator for managing AI models on ARX platform. Key components:
 - Prometheus metrics endpoint for monitoring and observability
 - Health probes for liveness and readiness checks
 
+### arx-operator-device (charts/arx-operator-device/)
+Kubernetes operator for managing compute devices (GPU, NPU, TPU, FPGA) on ARX platform. Key components:
+- Device resource management and scheduling
+- Controller manager for compute device lifecycle
+- Comprehensive RBAC setup with role-based access control
+- Prometheus metrics endpoint on port 8443
+- Health probes for liveness and readiness checks
+
+## High-Level Architecture
+
+### Repository Structure
+This monorepo contains multiple Helm charts organized by functionality:
+- **GitOps Infrastructure**: `arx-flux` provides the foundation for GitOps workflows
+- **Operators**: `arx-operator-apps`, `arx-operator-models`, `arx-operator-device` manage custom resources
+- **Platform Services**: `arx-platform-core`, `arx-platform-web` provide user-facing applications
+
+### Chart Dependencies and Interactions
+- Charts are independent and can be deployed separately
+- Common pattern: Operators create CRDs that platform services may consume
+- All operators follow similar RBAC and deployment patterns for consistency
+- Charts use OCI registry for distribution (`ghcr.io/ardge-labs/charts/`)
+
+### Testing Strategy
+Every chart includes three standard test files:
+- `basic_test.yaml`: Validates chart renders with default values
+- `deployment_test.yaml`: Tests deployment-specific configurations
+- `values_test.yaml`: Validates custom value overrides
+
 ## Common Development Commands
 
 ### Helm Operations
@@ -102,7 +130,7 @@ mise install  # Install all tools defined in mise.toml
 # - ansible 12.0.0
 # - pipx 1.7.1
 # - python 3.13.7
-# - claude-code 1.0.119
+# - claude-code 1.0.124
 ```
 
 ## Chart Architecture
@@ -147,6 +175,18 @@ mise install  # Install all tools defined in mise.toml
    - Metrics Service on port 8443
    - Health probes on port 8081
 
+### arx-operator-device Deployment Flow
+1. **RBAC Setup**
+   - ServiceAccount creation with unique naming
+   - ClusterRoles for manager, metrics-auth, and metrics-reader access levels
+   - Role for leader election (namespace-scoped)
+   - Appropriate ClusterRoleBinding and RoleBinding for permissions
+
+2. **Operator Deployment**
+   - Controller Manager Pod with security contexts
+   - Metrics Service on port 8443
+   - Health probes on port 8081
+
 ### Key Configuration & Security
 
 All charts follow security best practices:
@@ -172,7 +212,13 @@ helm unittest charts/<chart-name>/
 # Install helm-unittest plugin if needed
 helm plugin install https://github.com/helm-unittest/helm-unittest.git
 
-# Available charts: arx-flux, arx-operator-apps, arx-operator-models, arx-platform-core, arx-platform-web
+# Run all chart tests
+for chart in charts/*/; do echo "Testing $(basename $chart)..."; helm unittest "$chart"; done
+
+# Validate values.schema.json against values.yaml
+python3 -c "import json, yaml, jsonschema; schema = json.load(open('charts/<chart-name>/values.schema.json')); values = yaml.safe_load(open('charts/<chart-name>/values.yaml')); jsonschema.validate(values, schema); print('Schema validation passed')"
+
+# Available charts: arx-flux, arx-operator-apps, arx-operator-models, arx-operator-device, arx-platform-core, arx-platform-web
 ```
 
 ### Installation Testing
@@ -190,6 +236,7 @@ helm install <release-name> ./charts/<chart-name>/ \
 # - arx-flux: flux-system
 # - arx-operator-apps: arx-system
 # - arx-operator-models: arx-system
+# - arx-operator-device: arx-system
 # - arx-platform-core: arx-platform
 # - arx-platform-web: arx-platform
 ```
@@ -218,7 +265,7 @@ kubectl port-forward -n <namespace> svc/<service-name> <local-port>:<service-por
 # Port forward: kubectl port-forward -n flux-system svc/<release-name>-git-server 8080:80
 ```
 
-**Operators (arx-operator-apps, arx-operator-models: arx-system)**
+**Operators (arx-operator-apps, arx-operator-models, arx-operator-device: arx-system)**
 ```bash
 # Operator logs: kubectl logs -n <namespace> deployment/<release-name>-controller-manager -f
 # Metrics: kubectl port-forward -n <namespace> svc/<release-name>-metrics 8443:8443
@@ -238,12 +285,18 @@ All charts include helm-unittest tests in `charts/<chart-name>/tests/` with stan
 - `values_test.yaml` - Values validation
 
 ```bash
-# Run tests
+# Run tests for a single chart
 helm unittest charts/<chart-name>/
 helm unittest charts/<chart-name>/ -v  # verbose output
 
-# Run specific test
+# Run specific test file
 helm unittest charts/<chart-name>/tests/<test-file>.yaml
+
+# Run tests for all charts
+for chart in charts/*/; do
+  echo "Testing $(basename $chart)..."
+  helm unittest "$chart" || exit 1
+done
 ```
 
 ## Prerequisites & Notes
@@ -254,9 +307,16 @@ helm unittest charts/<chart-name>/tests/<test-file>.yaml
 
 ## CI/CD Pipeline
 
-Two main workflows:
-- **Chart Validation**: Validates charts on PRs (lint, security scan, unit tests)
-- **Release Charts**: Publishes validated charts to OCI registry on main branch
+Two main workflows in `.github/workflows/`:
+- **chart-validation.yaml**: Runs on PRs and pushes to validate charts
+  - Detects changed charts automatically
+  - Runs helm lint, template validation, unit tests
+  - Checks version consistency and schema validation
+  - Posts validation results as PR comments
+- **release-charts.yaml**: Publishes charts to OCI registry
+  - Triggers on pushes to main branch
+  - Packages and publishes charts to `ghcr.io/ardge-labs/charts/`
+  - Handles version management automatically
 
 ### OCI Registry
 Registry: `oci://ghcr.io/ardge-labs/charts/<chart-name>`
