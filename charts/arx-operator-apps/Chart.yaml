@@ -4,19 +4,20 @@ description: Kubernetes Operator for managing applications on ARX platform
 type: application
 version: 0.1.0
 appVersion: "dev"
-home: https://github.com/ardge-labs/arx-helm-charts
-icon: https://kubernetes.io/images/wheel.svg
-sources:
-  - https://github.com/ardge-labs/arx-helm-charts
-  - https://github.com/ardge-labs/arx-operator-apps
-maintainers:
-  - name: ARDGE Inc.
-    email: support@ardge.com
 keywords:
   - operator
   - kubernetes
   - application
   - controller
   - arx
+home: https://github.com/ardge-labs/arx-helm-charts
+sources:
+  - https://github.com/ardge-labs/arx-helm-charts
+  - https://github.com/ardge-labs/arx-operator-apps
+maintainers:
+  - name: ARDGE Inc.
+    email: support@ardge.com
+    url: https://www.ardge.com/
+icon: https://kubernetes.io/images/wheel.svg
 annotations:
   category: Infrastructure

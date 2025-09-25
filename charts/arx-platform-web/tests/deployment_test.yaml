@@ -22,7 +22,7 @@ tests:
           value: ghcr.io/ardge-labs/arx-platform-web:dev
       - equal:
           path: spec.template.spec.containers[0].imagePullPolicy
-          value: Always
+          value: IfNotPresent
       - equal:
           path: spec.template.spec.containers[0].ports[0].name
           value: http

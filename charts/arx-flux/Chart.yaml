@@ -4,14 +4,6 @@ description: Complete Flux GitOps setup with internal Git server for ARX platfor
 type: application
 version: 1.0.1
 appVersion: "2.6.4"
-home: https://github.com/ardge-labs/arx-helm-charts
-icon: https://fluxcd.io/img/logos/flux-horizontal-color.png
-sources:
-  - https://github.com/ardge-labs/arx-helm-charts
-  - https://github.com/ardge-labs/arx-git-server
-maintainers:
-  - name: ARDGE Inc.
-    email: support@ardge.com
 keywords:
   - flux
   - gitops
@@ -19,5 +11,14 @@ keywords:
   - arx
   - kubernetes
   - devops
+home: https://github.com/ardge-labs/arx-helm-charts
+sources:
+  - https://github.com/ardge-labs/arx-helm-charts
+  - https://github.com/ardge-labs/arx-git-server
+maintainers:
+  - name: ARDGE Inc.
+    email: support@ardge.com
+    url: https://www.ardge.com/
+icon: https://fluxcd.io/img/logos/flux-horizontal-color.png
 annotations:
   category: Infrastructure

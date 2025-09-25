@@ -1,0 +1,26 @@
+1. The ARX Platform Web has been deployed to namespace: {{ .Release.Namespace }}
+
+2. Check the status of the deployment:
+   kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/name=arx-platform-web
+
+3. View the application logs:
+   kubectl logs -n {{ .Release.Namespace }} deployment/{{ include "arx-platform-web.fullname" . }}
+
+4. Check deployment status:
+   kubectl get deployment -n {{ .Release.Namespace }} {{ include "arx-platform-web.fullname" . }}
+
+5. Check service endpoint:
+   kubectl get svc -n {{ .Release.Namespace }} {{ include "arx-platform-web.fullname" . }}
+
+6. Access the web application locally:
+   kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "arx-platform-web.fullname" . }} 8080:80
+   # Then access at: http://localhost:8080
+
+7. Scale the deployment (if needed):
+   kubectl scale deployment -n {{ .Release.Namespace }} {{ include "arx-platform-web.fullname" . }} --replicas=3
+
+8. View resource usage:
+   kubectl top pods -n {{ .Release.Namespace }} -l app.kubernetes.io/name=arx-platform-web
+
+9. Expose via LoadBalancer (if needed):
+   kubectl patch svc -n {{ .Release.Namespace }} {{ include "arx-platform-web.fullname" . }} -p '{"spec":{"type":"LoadBalancer"}}'

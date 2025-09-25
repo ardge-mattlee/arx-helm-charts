@@ -1,0 +1,23 @@
+1. The ARX Platform Core has been deployed to namespace: {{ .Release.Namespace }}
+
+2. Check the status of the deployment:
+   kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/name=arx-platform-core
+
+3. View the application logs:
+   kubectl logs -n {{ .Release.Namespace }} deployment/{{ include "arx-platform-core.fullname" . }}
+
+4. Check deployment status:
+   kubectl get deployment -n {{ .Release.Namespace }} {{ include "arx-platform-core.fullname" . }}
+
+5. Check service endpoint:
+   kubectl get svc -n {{ .Release.Namespace }} {{ include "arx-platform-core.fullname" . }}
+
+6. Access the service locally:
+   kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "arx-platform-core.fullname" . }} 8080:8080
+   # Then access at: http://localhost:8080
+
+7. Scale the deployment (if needed):
+   kubectl scale deployment -n {{ .Release.Namespace }} {{ include "arx-platform-core.fullname" . }} --replicas=3
+
+8. View resource usage:
+   kubectl top pods -n {{ .Release.Namespace }} -l app.kubernetes.io/name=arx-platform-core
