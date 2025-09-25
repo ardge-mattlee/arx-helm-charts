@@ -1,0 +1,17 @@
+1. The ARX Operator Models has been deployed to namespace: {{ .Release.Namespace }}
+
+2. Check the status of the operator:
+   kubectl get pods -n {{ .Release.Namespace }} -l control-plane=controller-manager
+
+3. View the operator logs:
+   kubectl logs -n {{ .Release.Namespace }} deployment/{{ include "arx-operator-models.fullname" . }}-controller-manager
+
+4. Check deployment status:
+   kubectl get deployment -n {{ .Release.Namespace }} {{ include "arx-operator-models.fullname" . }}-controller-manager
+
+5. Access metrics:
+   kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "arx-operator-models.fullname" . }}-metrics 8443:8443
+   # Then access metrics at: https://localhost:8443/metrics
+
+6. Verify RBAC setup:
+   kubectl get clusterrole,clusterrolebinding | grep {{ include "arx-operator-models.fullname" . }}

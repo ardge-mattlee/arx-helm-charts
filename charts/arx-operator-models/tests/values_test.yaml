@@ -1,0 +1,78 @@
+suite: values configuration
+templates:
+  - deployment.yaml
+  - service.yaml
+tests:
+  - it: should accept custom values
+    set:
+      controller:
+        replicas: 2
+        image:
+          repository: my-custom-repo
+          tag: custom-tag
+          pullPolicy: Always
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+      service:
+        type: NodePort
+        port: 9443
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: my-custom-repo:custom-tag
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: Always
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: 1000m
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 256Mi
+        template: deployment.yaml
+      - equal:
+          path: spec.type
+          value: NodePort
+        template: service.yaml
+      - equal:
+          path: spec.ports[0].port
+          value: 9443
+        template: service.yaml
+
+  - it: should use nameOverride
+    set:
+      nameOverride: custom-name
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: custom-name
+        template: deployment.yaml
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: custom-name
+        template: service.yaml
+
+  - it: should use fullnameOverride
+    set:
+      fullnameOverride: full-custom-name
+    asserts:
+      - equal:
+          path: metadata.name
+          value: full-custom-name-controller-manager
+        template: deployment.yaml
+      - equal:
+          path: metadata.name
+          value: full-custom-name-metrics
+        template: service.yaml

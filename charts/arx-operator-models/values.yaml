@@ -1,0 +1,24 @@
+# Default values for arx-operator-models
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+controller:
+  # Number of controller replicas
+  replicas: 1
+
+  image:
+    repository: ghcr.io/ardge-labs/arx-operator-models
+    tag: dev
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 128Mi
+    requests:
+      cpu: 10m
+      memory: 64Mi
+
+service:
+  type: ClusterIP
+  port: 8443
