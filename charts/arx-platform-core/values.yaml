@@ -9,7 +9,7 @@ platformCore:
   image:
     repository: ghcr.io/ardge-labs/arx-platform-core
     tag: "dev"
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
 
   # Resource requirements
   resources:

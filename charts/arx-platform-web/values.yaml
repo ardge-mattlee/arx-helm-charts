@@ -9,7 +9,7 @@ platformWeb:
   image:
     repository: ghcr.io/ardge-labs/arx-platform-web
     tag: "dev"
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
 
   # Resource requirements
   resources:

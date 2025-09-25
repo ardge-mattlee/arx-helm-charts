@@ -46,7 +46,7 @@ platformWeb:
   image:
     repository: ghcr.io/ardge-labs/arx-platform-web
     tag: "v1.0.0"
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
   resources:
     limits:
       cpu: 200m
@@ -63,7 +63,7 @@ platformWeb:
 | `platformWeb.replicas` | Number of platform web replicas | `1` |
 | `platformWeb.image.repository` | Container image repository | `ghcr.io/ardge-labs/arx-platform-web` |
 | `platformWeb.image.tag` | Container image tag | `"dev"` |
-| `platformWeb.image.pullPolicy` | Image pull policy | `Always` |
+| `platformWeb.image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `platformWeb.resources.limits.cpu` | CPU limit | `100m` |
 | `platformWeb.resources.limits.memory` | Memory limit | `64Mi` |
 | `platformWeb.resources.requests.cpu` | CPU request | `50m` |
@@ -250,7 +250,7 @@ platformWeb:
   image:
     repository: ghcr.io/ardge-labs/arx-platform-web
     tag: "v1.0.0"
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
   resources:
     limits:
       cpu: 200m

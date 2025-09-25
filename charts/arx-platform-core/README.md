@@ -46,7 +46,7 @@ platformCore:
   image:
     repository: ghcr.io/ardge-labs/arx-platform-core
     tag: "v1.0.0"
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
   resources:
     limits:
       cpu: 1000m
@@ -63,7 +63,7 @@ platformCore:
 | `platformCore.replicas` | Number of platform core replicas | `1` |
 | `platformCore.image.repository` | Container image repository | `ghcr.io/ardge-labs/arx-platform-core` |
 | `platformCore.image.tag` | Container image tag | `"dev"` |
-| `platformCore.image.pullPolicy` | Image pull policy | `Always` |
+| `platformCore.image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `platformCore.resources.limits.cpu` | CPU limit | `500m` |
 | `platformCore.resources.limits.memory` | Memory limit | `256Mi` |
 | `platformCore.resources.requests.cpu` | CPU request | `100m` |
@@ -250,7 +250,7 @@ platformCore:
   image:
     repository: ghcr.io/ardge-labs/arx-platform-core
     tag: "v1.0.0"
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
   resources:
     limits:
       cpu: 1000m

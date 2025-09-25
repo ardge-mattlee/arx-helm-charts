@@ -77,7 +77,7 @@ controller:
 | `controller.replicas` | Number of controller replicas | `1` |
 | `controller.image.repository` | Container image repository | `ghcr.io/ardge-labs/arx-operator-apps` |
 | `controller.image.tag` | Container image tag | `"dev"` |
-| `controller.image.pullPolicy` | Image pull policy | `Always` |
+| `controller.image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `controller.resources.limits.cpu` | CPU limit | `500m` |
 | `controller.resources.limits.memory` | Memory limit | `256Mi` |
 | `controller.resources.requests.cpu` | CPU request | `100m` |

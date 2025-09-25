@@ -273,7 +273,7 @@ controller:
   image:
     repository: ghcr.io/ardge-labs/arx-operator-models
     tag: "v1.0.0"
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
   resources:
     limits:
       cpu: 1000m
