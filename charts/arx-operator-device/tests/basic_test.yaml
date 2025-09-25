@@ -1,0 +1,64 @@
+suite: basic functionality
+templates:
+  - deployment.yaml
+  - service.yaml
+  - serviceaccount.yaml
+  - rbac.yaml
+tests:
+  - it: should render with default values
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: deployment.yaml
+      - hasDocuments:
+          count: 1
+        template: service.yaml
+      - hasDocuments:
+          count: 1
+        template: serviceaccount.yaml
+      - hasDocuments:
+          count: 7  # 3 clusterroles, 1 role, 3 clusterrolebindings, 1 rolebinding
+        template: rbac.yaml
+      - isKind:
+          of: Deployment
+        template: deployment.yaml
+      - isKind:
+          of: Service
+        template: service.yaml
+      - isKind:
+          of: ServiceAccount
+        template: serviceaccount.yaml
+
+  - it: should set correct release name
+    release:
+      name: test-release
+    asserts:
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-arx-operator-device
+        template: deployment.yaml
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-arx-operator-device
+        template: service.yaml
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-arx-operator-device
+        template: serviceaccount.yaml
+
+  - it: should use correct namespace
+    release:
+      namespace: custom-namespace
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: deployment.yaml
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: service.yaml
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: serviceaccount.yaml

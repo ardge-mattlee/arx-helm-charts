@@ -1,0 +1,24 @@
+apiVersion: v2
+name: arx-operator-device
+description: Kubernetes operator for managing compute devices (GPU, NPU, TPU, FPGA) on ARX platform
+type: application
+version: 0.1.0
+appVersion: "dev"
+keywords:
+  - arx
+  - operator
+  - device
+  - gpu
+  - accelerator
+  - kubernetes
+home: https://github.com/ardge-labs/arx-helm-charts
+sources:
+  - https://github.com/ardge-labs/arx-helm-charts
+  - https://github.com/ardge-labs/arx-operator-device
+maintainers:
+  - name: ARDGE Inc.
+    email: support@ardge.com
+    url: https://www.ardge.com/
+icon: https://raw.githubusercontent.com/ardge-labs/arx-helm-charts/main/docs/logo.png
+annotations:
+  category: Infrastructure

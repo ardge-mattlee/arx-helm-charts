@@ -11,6 +11,7 @@
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | 用於管理 ARX 平台應用程式的 Kubernetes 操作器 |
 | [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | 用於管理 ARX 平台 AI 模型的 Kubernetes 操作器 |
+| [arx-operator-device](./charts/arx-operator-device/) | 0.1.0 | 用於在 ARX 平台上管理運算裝置 (GPU, NPU, TPU, FPGA) 的 Kubernetes 操作器 |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | ARX 平台基礎架構的核心應用服務 |
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | ARX 平台使用者界面的靜態網頁前端 |
 
@@ -32,6 +33,13 @@
 #### arx-operator-models
 - ✅ **AI 模型操作器**：用於 AI 模型生命週期管理的 Kubernetes 操作器
 - ✅ **資源管理**：模型部署的高效資源配置
+- ✅ **全面的 RBAC**：安全的角色式存取控制
+- ✅ **Prometheus 指標**：內建指標端點（連接埠 8443）
+- ✅ **生產安全性**：非 root 執行，最小權限
+
+#### arx-operator-device
+- ✅ **裝置操作器**：用於運算裝置管理 (GPU, NPU, TPU, FPGA) 的 Kubernetes 操作器
+- ✅ **資源管理**：運算裝置的高效配置與排程
 - ✅ **全面的 RBAC**：安全的角色式存取控制
 - ✅ **Prometheus 指標**：內建指標端點（連接埠 8443）
 - ✅ **生產安全性**：非 root 執行，最小權限
@@ -73,6 +81,11 @@ helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-ope
 
 # 範例：安裝/升級 arx-operator-models
 helm upgrade --install arx-operator-models oci://ghcr.io/ardge-labs/charts/arx-operator-models \
+  --namespace arx-system \
+  --create-namespace
+
+# 範例：安裝/升級 arx-operator-device
+helm upgrade --install arx-operator-device oci://ghcr.io/ardge-labs/charts/arx-operator-device \
   --namespace arx-system \
   --create-namespace
 

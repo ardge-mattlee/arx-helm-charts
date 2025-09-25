@@ -11,6 +11,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
 | [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | Kubernetes operator for managing AI models on ARX platform |
+| [arx-operator-device](./charts/arx-operator-device/) | 0.1.0 | Kubernetes operator for managing compute devices (GPU, NPU, TPU, FPGA) on ARX platform |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | Core application services for the ARX platform infrastructure |
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | Static web frontend for the ARX platform user interface |
 
@@ -32,6 +33,13 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 #### arx-operator-models
 - ✅ **AI Model Operator**: Kubernetes operator for AI model lifecycle management
 - ✅ **Resource Management**: Efficient resource allocation for model deployments
+- ✅ **Comprehensive RBAC**: Secure role-based access control
+- ✅ **Prometheus Metrics**: Built-in metrics endpoint on port 8443
+- ✅ **Production Security**: Non-root execution with minimal privileges
+
+#### arx-operator-device
+- ✅ **Device Operator**: Kubernetes operator for compute device management (GPU, NPU, TPU, FPGA)
+- ✅ **Resource Management**: Efficient allocation and scheduling of compute devices
 - ✅ **Comprehensive RBAC**: Secure role-based access control
 - ✅ **Prometheus Metrics**: Built-in metrics endpoint on port 8443
 - ✅ **Production Security**: Non-root execution with minimal privileges
@@ -73,6 +81,11 @@ helm upgrade --install arx-operator-apps oci://ghcr.io/ardge-labs/charts/arx-ope
 
 # Example: Install/upgrade arx-operator-models
 helm upgrade --install arx-operator-models oci://ghcr.io/ardge-labs/charts/arx-operator-models \
+  --namespace arx-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-operator-device
+helm upgrade --install arx-operator-device oci://ghcr.io/ardge-labs/charts/arx-operator-device \
   --namespace arx-system \
   --create-namespace
 
