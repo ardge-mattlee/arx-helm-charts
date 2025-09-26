@@ -60,9 +60,9 @@ spec:
           # 載入環境變數（與主容器相同）
           envFrom:
             - configMapRef:
-                name: arx-api-config
+                name: {{ include "arx-platform-api.fullname" . }}-config
             - secretRef:
-                name: arx-api-secret
+                name: {{ include "arx-platform-api.fullname" . }}-secret
           
           # 資源限制
           resources:
