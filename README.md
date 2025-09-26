@@ -12,6 +12,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
 | [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | Kubernetes operator for managing AI models on ARX platform |
 | [arx-operator-device](./charts/arx-operator-device/) | 0.1.0 | Kubernetes operator for managing compute devices (GPU, NPU, TPU, FPGA) on ARX platform |
+| [arx-platform-api](./charts/arx-platform-api/) | 0.1.0 | Backend API services for the ARX platform infrastructure |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | Core application services for the ARX platform infrastructure |
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | Static web frontend for the ARX platform user interface |
 
@@ -50,6 +51,13 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 - ✅ **Zero Configuration**: Sensible defaults for immediate deployment
 - ✅ **Configurable Resources**: Customizable CPU and memory allocation
 
+#### arx-platform-api
+- ✅ **Backend API Services**: REST API for ARX platform data management
+- ✅ **Database Integration**: PostgreSQL connection with automated schema management
+- ✅ **GitOps Integration**: Comprehensive RBAC for cluster-wide operations
+- ✅ **Persistent Storage**: File storage for application data
+- ✅ **Zero Configuration**: Sensible defaults for immediate deployment
+
 #### arx-platform-web
 - ✅ **Static Web Frontend**: User interface for ARX platform
 - ✅ **Lightweight Deployment**: Optimized for static content serving
@@ -86,6 +94,11 @@ helm upgrade --install arx-operator-models oci://ghcr.io/ardge-labs/charts/arx-o
 
 # Example: Install/upgrade arx-operator-device
 helm upgrade --install arx-operator-device oci://ghcr.io/ardge-labs/charts/arx-operator-device \
+  --namespace arx-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-platform-api
+helm upgrade --install arx-platform-api oci://ghcr.io/ardge-labs/charts/arx-platform-api \
   --namespace arx-system \
   --create-namespace
 
