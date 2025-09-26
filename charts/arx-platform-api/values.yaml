@@ -1,0 +1,32 @@
+# Default values for arx-platform-api
+# This chart deploys the ARX Platform API backend service
+
+# Platform API deployment configuration
+platformApi:
+  replicas: 1
+
+  # Container image configuration
+  image:
+    repository: ghcr.io/ardge-labs/arx-platform-api
+    tag: "dev"
+    pullPolicy: IfNotPresent
+
+  # Resource requirements
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 8080
+    # nodePort: 30080  # Only used when type is NodePort
+
+  # Storage configuration
+  storage:
+    size: 1Gi
+    storageClassName: ""

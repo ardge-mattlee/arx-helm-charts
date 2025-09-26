@@ -1,0 +1,71 @@
+suite: basic functionality
+templates:
+  - deployment.yaml
+  - service.yaml
+  - configmap.yaml
+  - pvc.yaml
+  - rbac.yaml
+tests:
+  - it: should render with default values
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: deployment.yaml
+      - hasDocuments:
+          count: 1
+        template: service.yaml
+      - hasDocuments:
+          count: 2  # ConfigMap and Secret
+        template: configmap.yaml
+      - hasDocuments:
+          count: 1
+        template: pvc.yaml
+      - hasDocuments:
+          count: 4  # ServiceAccount, ClusterRole, ClusterRoleBinding, RoleBinding
+        template: rbac.yaml
+      - isKind:
+          of: Deployment
+        template: deployment.yaml
+      - isKind:
+          of: Service
+        template: service.yaml
+
+  - it: should set correct release name
+    release:
+      name: test-release
+    asserts:
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-arx-platform-api
+        template: deployment.yaml
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-arx-platform-api-service
+        template: service.yaml
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-arx-platform-api-config
+        template: configmap.yaml
+        documentIndex: 0
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-arx-platform-api-secret
+        template: configmap.yaml
+        documentIndex: 1
+
+  - it: should use correct namespace
+    release:
+      namespace: custom-namespace
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: deployment.yaml
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: service.yaml
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: configmap.yaml

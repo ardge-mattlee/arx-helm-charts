@@ -1,0 +1,18 @@
+# 持久化儲存配置
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "arx-platform-api.fullname" . }}-storage
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-platform-api.labels" . | nindent 4 }}
+    app.kubernetes.io/component: storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.platformApi.storage.storageClassName }}
+  storageClassName: {{ .Values.platformApi.storage.storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.platformApi.storage.size | default "1Gi" }}

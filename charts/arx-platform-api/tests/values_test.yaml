@@ -1,0 +1,114 @@
+suite: values configuration
+templates:
+  - deployment.yaml
+  - service.yaml
+  - configmap.yaml
+  - pvc.yaml
+tests:
+  - it: should accept custom values
+    set:
+      platformApi:
+        replicas: 2
+        image:
+          repository: my-custom-api-repo
+          tag: custom-tag
+          pullPolicy: Always
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 512Mi
+          requests:
+            cpu: 200m
+            memory: 256Mi
+        service:
+          type: NodePort
+          port: 9080
+        storage:
+          size: 5Gi
+          storageClassName: "fast-ssd"
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: my-custom-api-repo:custom-tag
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: Always
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: 1000m
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 512Mi
+        template: deployment.yaml
+      - equal:
+          path: spec.type
+          value: NodePort
+        template: service.yaml
+      - equal:
+          path: spec.ports[0].port
+          value: 9080
+        template: service.yaml
+
+  - it: should use nameOverride
+    set:
+      nameOverride: custom-api-name
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: custom-api-name
+        template: deployment.yaml
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: custom-api-name
+        template: service.yaml
+
+  - it: should use fullnameOverride
+    set:
+      fullnameOverride: full-custom-api-name
+    asserts:
+      - equal:
+          path: metadata.name
+          value: full-custom-api-name
+        template: deployment.yaml
+      - equal:
+          path: metadata.name
+          value: full-custom-api-name-service
+        template: service.yaml
+
+  - it: should configure storage
+    set:
+      platformApi:
+        storage:
+          size: 10Gi
+          storageClassName: "custom-storage"
+    asserts:
+      - equal:
+          path: spec.resources.requests.storage
+          value: 10Gi
+        template: pvc.yaml
+      - equal:
+          path: spec.storageClassName
+          value: "custom-storage"
+        template: pvc.yaml
+
+  - it: should configure configmap and secret names
+    release:
+      name: my-release
+    asserts:
+      - equal:
+          path: metadata.name
+          value: my-release-arx-platform-api-config
+        template: configmap.yaml
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: my-release-arx-platform-api-secret
+        template: configmap.yaml
+        documentIndex: 1

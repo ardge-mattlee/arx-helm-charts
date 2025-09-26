@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arx-platform-api.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-platform-api.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api-server
+spec:
+  replicas: {{ .Values.platformApi.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "arx-platform-api.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api-server
+  template:
+    metadata:
+      labels:
+        {{- include "arx-platform-api.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api-server
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      
+      # Init Container 用於檢查和建立資料庫 schema
+      initContainers:
+        - name: db-schema-init
+          image: postgres:16-alpine
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "檢查並建立 api_default schema..."
+              
+              # 等待 PostgreSQL 服務可用
+              until pg_isready -h "$ARX_DATABASE_HOST" -p "$ARX_DATABASE_PORT" -U "$ARX_DATABASE_USERNAME"; do
+                echo "等待 PostgreSQL 服務啟動..."
+                sleep 2
+              done
+              
+              # 檢查 schema 是否存在，如果不存在則建立
+              SCHEMA_EXISTS=$(PGPASSWORD="$ARX_DATABASE_PASSWORD" psql -h "$ARX_DATABASE_HOST" -p "$ARX_DATABASE_PORT" -U "$ARX_DATABASE_USERNAME" -d "$ARX_DATABASE_NAME" -tAc "SELECT 1 FROM information_schema.schemata WHERE schema_name='api_default';" 2>/dev/null || echo "")
+              
+              if [ -z "$SCHEMA_EXISTS" ]; then
+                echo "建立 api_default schema..."
+                PGPASSWORD="$ARX_DATABASE_PASSWORD" psql -h "$ARX_DATABASE_HOST" -p "$ARX_DATABASE_PORT" -U "$ARX_DATABASE_USERNAME" -d "$ARX_DATABASE_NAME" -c "CREATE SCHEMA IF NOT EXISTS api_default AUTHORIZATION $ARX_DATABASE_USERNAME;"
+                echo "api_default schema 建立完成"
+              else
+                echo "api_default schema 已存在"
+              fi
+              
+              echo "資料庫 schema 檢查完成"
+          
+          # 載入環境變數（與主容器相同）
+          envFrom:
+            - configMapRef:
+                name: arx-api-config
+            - secretRef:
+                name: arx-api-secret
+          
+          # 資源限制
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+      
+      containers:
+        - name: api-server
+          image: "{{ .Values.platformApi.image.repository }}:{{ .Values.platformApi.image.tag }}"
+          imagePullPolicy: {{ .Values.platformApi.image.pullPolicy }}
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+          
+          # 從 ConfigMap 和 Secret 載入環境變數
+          envFrom:
+            # 先載入 ConfigMap 的環境變數（非敏感資料）
+            - configMapRef:
+                name: {{ include "arx-platform-api.fullname" . }}-config
+            # 再載入 Secret 的環境變數（敏感資料，會覆蓋 ConfigMap 中的同名變數）
+            - secretRef:
+                name: {{ include "arx-platform-api.fullname" . }}-secret
+          
+          # 健康檢查
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+            successThreshold: 1
+          
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
+          
+          # 啟動檢查
+          startupProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12  # 最多等待 120 秒啟動
+          
+          # 資源限制
+          resources:
+            {{- toYaml .Values.platformApi.resources | nindent 12 }}
+          
+          # 卷掛載
+          volumeMounts:
+            - name: storage-volume
+              mountPath: /app/storage
+          
+          # 工作目錄
+          workingDir: /app
+          
+          # 安全性設定
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false  # GoFrame 需要寫入臨時檔案
+            capabilities:
+              drop:
+                - ALL
+      
+      # ServiceAccount for RBAC permissions
+      serviceAccountName: {{ include "arx-platform-api.fullname" . }}-gitops-deployer
+
+      # 卷定義
+      volumes:
+        # 持久化儲存
+        - name: storage-volume
+          persistentVolumeClaim:
+            claimName: {{ include "arx-platform-api.fullname" . }}-storage
+
+      # 重啟策略
+      restartPolicy: Always
+
+      # DNS 策略
+      dnsPolicy: ClusterFirst

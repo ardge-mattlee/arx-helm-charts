@@ -1,0 +1,21 @@
+1. Get the ARX Platform API URL by running these commands:
+{{- if contains "NodePort" .Values.platformApi.service.type }}
+  export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "arx-platform-api.fullname" . }}-service)
+  export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
+  echo http://$NODE_IP:$NODE_PORT/api/v1/health
+{{- else if contains "LoadBalancer" .Values.platformApi.service.type }}
+     NOTE: It may take a few minutes for the LoadBalancer IP to be available.
+           You can watch the status of by running 'kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "arx-platform-api.fullname" . }}-service'
+  export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "arx-platform-api.fullname" . }}-service --template "{{"{{ range (index .status.loadBalancer.ingress 0) }}{{.}}{{ end }}"}}")
+  echo http://$SERVICE_IP:{{ .Values.platformApi.service.port }}/api/v1/health
+{{- else if contains "ClusterIP" .Values.platformApi.service.type }}
+  export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "{{ include "arx-platform-api.selectorLabels" . }},app.kubernetes.io/component=api-server" -o jsonpath="{.items[0].metadata.name}")
+  echo "Visit http://127.0.0.1:{{ .Values.platformApi.service.port }}/api/v1/health to check API health"
+  kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME {{ .Values.platformApi.service.port }}:8000
+{{- end }}
+
+2. Check the deployment status:
+  kubectl get deployment --namespace {{ .Release.Namespace }} {{ include "arx-platform-api.fullname" . }}
+
+3. View the logs:
+  kubectl logs --namespace {{ .Release.Namespace }} -l "{{ include "arx-platform-api.selectorLabels" . }}" -f
