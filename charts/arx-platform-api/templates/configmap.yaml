@@ -37,7 +37,7 @@ data:
   
   # 預設管理員設定（非敏感資訊）
   ARX_ACCOUNT_DEFAULT_ADMIN_USER_EMAIL: "admin@ardge.com"
-  ARX_ACCOUNT_DEFAULT_ADMIN_USER_NAME: "Ardge Admin"
+  ARX_ACCOUNT_DEFAULT_ADMIN_USER_NAME: "arx_admin"
   
   # JWT 設定（非敏感資訊）
   ARX_JWT_EXPIRATION_HOURS: "24"
