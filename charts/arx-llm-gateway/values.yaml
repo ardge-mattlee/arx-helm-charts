@@ -19,3 +19,25 @@ llmGateway:
     requests:
       cpu: 100m
       memory: 128Mi
+
+  # Configuration file mount settings
+  config:
+    secretName: arx-llm-gateway-config
+    mountPath: /etc/llm-gateway
+    fileName: config.json
+
+  # Volume mounts configuration
+  volumeMounts:
+    - name: config
+      mountPath: /etc/llm-gateway/config.json
+      subPath: config.json
+      readOnly: true
+
+  # Volumes configuration
+  volumes:
+    - name: config
+      secret:
+        secretName: arx-llm-gateway-config
+        items:
+          - key: config.json
+            path: config.json

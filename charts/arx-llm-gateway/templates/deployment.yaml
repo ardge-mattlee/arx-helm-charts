@@ -22,5 +22,13 @@ spec:
         - name: http
           containerPort: 8080
           protocol: TCP
+        {{- with .Values.llmGateway.volumeMounts }}
+        volumeMounts:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         resources:
           {{- toYaml .Values.llmGateway.resources | nindent 10 }}
+      {{- with .Values.llmGateway.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

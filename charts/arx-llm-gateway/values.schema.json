@@ -73,6 +73,95 @@
               }
             }
           }
+        },
+        "config": {
+          "type": "object",
+          "description": "Configuration file mount settings",
+          "properties": {
+            "secretName": {
+              "type": "string",
+              "description": "Name of the secret containing the config file",
+              "default": "arx-llm-gateway-config"
+            },
+            "mountPath": {
+              "type": "string",
+              "description": "Path where config directory will be mounted",
+              "default": "/etc/llm-gateway"
+            },
+            "fileName": {
+              "type": "string",
+              "description": "Name of the config file",
+              "default": "config.json"
+            }
+          }
+        },
+        "volumeMounts": {
+          "type": "array",
+          "description": "Volume mounts for the container",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Volume name"
+              },
+              "mountPath": {
+                "type": "string",
+                "description": "Path where the volume will be mounted"
+              },
+              "subPath": {
+                "type": "string",
+                "description": "SubPath inside the volume"
+              },
+              "readOnly": {
+                "type": "boolean",
+                "description": "Mount volume as read-only"
+              }
+            },
+            "required": ["name", "mountPath"]
+          }
+        },
+        "volumes": {
+          "type": "array",
+          "description": "Volumes to attach to the pod",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Volume name"
+              },
+              "secret": {
+                "type": "object",
+                "description": "Secret volume source",
+                "properties": {
+                  "secretName": {
+                    "type": "string",
+                    "description": "Name of the secret"
+                  },
+                  "items": {
+                    "type": "array",
+                    "description": "Items to project from the secret",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "description": "Key in the secret"
+                        },
+                        "path": {
+                          "type": "string",
+                          "description": "Path to mount the key"
+                        }
+                      },
+                      "required": ["key", "path"]
+                    }
+                  }
+                }
+              }
+            },
+            "required": ["name"]
+          }
         }
       },
       "required": ["replicas", "image"]
