@@ -1,0 +1,64 @@
+suite: test deployment configuration
+templates:
+  - deployment.yaml
+tests:
+  - it: should create deployment with correct metadata
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-llm-gateway
+      - isNotEmpty:
+          path: metadata.labels
+
+  - it: should configure container correctly
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: arx-llm-gateway
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ardge-labs/arx-llm-gateway:dev
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: IfNotPresent
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].name
+          value: http
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 8080
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].protocol
+          value: TCP
+
+  - it: should configure resources correctly
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: 500m
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 256Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 100m
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 128Mi
+
+  - it: should configure selector labels correctly
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/name"]
+          value: arx-llm-gateway
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/instance"]
+          value: RELEASE-NAME
+
+  - it: should configure replica count correctly
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1

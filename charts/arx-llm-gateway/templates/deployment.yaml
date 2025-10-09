@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arx-llm-gateway.fullname" . }}
+  labels:
+    {{- include "arx-llm-gateway.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.llmGateway.replicas }}
+  selector:
+    matchLabels:
+      {{- include "arx-llm-gateway.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "arx-llm-gateway.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+      - name: {{ .Chart.Name }}
+        image: "{{ .Values.llmGateway.image.repository }}:{{ .Values.llmGateway.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.llmGateway.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        resources:
+          {{- toYaml .Values.llmGateway.resources | nindent 10 }}

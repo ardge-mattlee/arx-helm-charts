@@ -1,0 +1,21 @@
+# Default values for arx-llm-gateway
+# This chart deploys the ARX LLM Gateway application
+
+# LLM Gateway deployment configuration
+llmGateway:
+  replicas: 1
+
+  # Container image configuration
+  image:
+    repository: ghcr.io/ardge-labs/arx-llm-gateway
+    tag: "dev"
+    pullPolicy: IfNotPresent
+
+  # Resource requirements
+  resources:
+    limits:
+      cpu: 500m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi

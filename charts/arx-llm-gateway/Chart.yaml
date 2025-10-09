@@ -1,0 +1,22 @@
+apiVersion: v2
+name: arx-llm-gateway
+description: A Helm chart for ARX LLM Gateway deployment
+type: application
+version: 0.1.0
+appVersion: "dev"
+keywords:
+  - arx
+  - llm
+  - gateway
+  - ai
+home: https://github.com/ardge-labs/arx-helm-charts
+sources:
+  - https://github.com/ardge-labs/arx-helm-charts
+  - https://github.com/ardge-labs/arx-llm-gateway
+maintainers:
+  - name: ARDGE Inc.
+    email: support@ardge.com
+    url: https://www.ardge.com/
+icon: https://raw.githubusercontent.com/ardge-labs/arx-helm-charts/main/docs/logo.png
+annotations:
+  category: Infrastructure

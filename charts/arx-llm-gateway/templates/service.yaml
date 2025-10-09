@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "arx-llm-gateway.fullname" . }}
+  labels:
+    {{- include "arx-llm-gateway.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "arx-llm-gateway.selectorLabels" . | nindent 4 }}

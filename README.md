@@ -9,6 +9,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | Chart | Version | Description |
 |-------|---------|-------------|
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
+| [arx-llm-gateway](./charts/arx-llm-gateway/) | 0.1.0 | LLM Gateway for managing Large Language Model requests on ARX platform |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
 | [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | Kubernetes operator for managing AI models on ARX platform |
 | [arx-operator-device](./charts/arx-operator-device/) | 0.1.0 | Kubernetes operator for managing compute devices (GPU, NPU, TPU, FPGA) on ARX platform |
@@ -23,6 +24,12 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 - ✅ **Zero Configuration**: SSH keys and secrets auto-generated
 - ✅ **Production Ready**: Security contexts, RBAC, and resource limits
 - ✅ **Web Interface**: Built-in cgit for repository browsing
+
+#### arx-llm-gateway
+- ✅ **LLM Request Management**: Gateway for unified AI model access
+- ✅ **Production-ready Deployment**: Resource management and health checks
+- ✅ **Zero Configuration**: Sensible defaults for immediate deployment
+- ✅ **Configurable Resources**: Customizable CPU and memory allocation
 
 #### arx-operator-apps
 - ✅ **Kubernetes Operator**: Complete operator for Application custom resource management
@@ -80,6 +87,11 @@ helm upgrade --install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
 helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
   --version 1.0.1 \
   --namespace flux-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-llm-gateway
+helm upgrade --install arx-llm-gateway oci://ghcr.io/ardge-labs/charts/arx-llm-gateway \
+  --namespace arx-system \
   --create-namespace
 
 # Example: Install/upgrade arx-operator-apps

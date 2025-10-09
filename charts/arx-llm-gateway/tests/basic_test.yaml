@@ -1,0 +1,28 @@
+suite: test basic functionality
+templates:
+  - deployment.yaml
+  - service.yaml
+tests:
+  - it: should render deployment correctly
+    template: deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-llm-gateway
+
+  - it: should render service correctly
+    template: service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.ports[0].port
+          value: 80
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http
+      - equal:
+          path: spec.type
+          value: ClusterIP
