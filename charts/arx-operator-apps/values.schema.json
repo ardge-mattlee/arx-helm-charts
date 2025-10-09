@@ -29,7 +29,8 @@
             "pullPolicy": {
               "type": "string",
               "description": "Image pull policy",
-              "enum": ["Always", "IfNotPresent", "Never"]
+              "enum": ["Always", "IfNotPresent", "Never"],
+              "default": "IfNotPresent"
             }
           }
         },

@@ -31,7 +31,7 @@
               "type": "string",
               "description": "Image pull policy",
               "enum": ["Always", "Never", "IfNotPresent"],
-              "default": "Always"
+              "default": "IfNotPresent"
             }
           },
           "required": ["repository", "tag", "pullPolicy"]
