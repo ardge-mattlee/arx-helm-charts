@@ -19,3 +19,9 @@ platformWeb:
     requests:
       cpu: 50m
       memory: 32Mi
+
+# Service configuration
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30080

@@ -2,7 +2,7 @@ apiVersion: v2
 name: arx-platform-web
 description: A Helm chart for ARX Platform Web deployment
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "dev"
 keywords:
   - arx
