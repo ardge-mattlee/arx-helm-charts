@@ -25,4 +25,4 @@ tests:
           value: http
       - equal:
           path: spec.type
-          value: ClusterIP
+          value: NodePort
