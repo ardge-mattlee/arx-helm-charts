@@ -14,7 +14,7 @@ env:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ardge-arc-runner
     outputs:
       charts: ${{ steps.changes.outputs.charts }}
     steps:

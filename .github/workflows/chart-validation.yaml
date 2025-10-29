@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   comprehensive-validation:
-    runs-on: ubuntu-latest
+    runs-on: ardge-arc-runner
     name: "Comprehensive Chart Validation"
     steps:
       - name: Checkout
