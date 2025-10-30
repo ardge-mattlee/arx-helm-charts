@@ -1,0 +1,56 @@
+Thank you for installing {{ .Chart.Name }}!
+
+Your release is named {{ .Release.Name }}.
+
+To learn more about the release, try:
+
+  $ helm status {{ .Release.Name }} -n {{ .Release.Namespace }}
+  $ helm get all {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+{{- if .Values.web.enabled }}
+
+=======================================================
+Argent AI Knowledge Management Agent has been deployed!
+=======================================================
+
+Web Interface Access:
+{{- if eq .Values.web.service.type "NodePort" }}
+  URL: http://<node-ip>:{{ .Values.web.service.nodePort }}
+
+  To get the node IP, run:
+  $ kubectl get nodes -o wide
+{{- else }}
+  Run the following to get the web service URL:
+  $ kubectl get service {{ .Release.Name }}-web -n {{ .Release.Namespace }}
+{{- end }}
+
+Default Admin Credentials:
+  Email:    {{ .Values.defaultAdmin.email }}
+  Password: {{ .Values.defaultAdmin.password }}
+
+  ⚠️  IMPORTANT: Please change the default password immediately after first login!
+
+{{- end }}
+
+Services Status:
+  $ kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+  $ kubectl get services -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+
+View Logs:
+  PostgreSQL:    $ kubectl logs -n {{ .Release.Namespace }} -l app.kubernetes.io/component=postgres
+  R2R:           $ kubectl logs -n {{ .Release.Namespace }} -l app.kubernetes.io/component=r2r
+  KMAgent-Mgt:   $ kubectl logs -n {{ .Release.Namespace }} -l app.kubernetes.io/component=kmagent-mgt
+  R2R Dashboard: $ kubectl logs -n {{ .Release.Namespace }} -l app.kubernetes.io/component=r2r-dashboard
+  Web:           $ kubectl logs -n {{ .Release.Namespace }} -l app.kubernetes.io/component=web
+
+{{- if not .Values.r2r.env.openaiApiKey }}
+
+⚠️  WARNING: OpenAI API key is not set!
+   The R2R service requires an OpenAI API key to function properly.
+   Please update the secret with your API key:
+
+   $ kubectl create secret generic {{ .Release.Name }}-r2r-secret \
+     --from-literal=OPENAI_API_KEY=your-api-key \
+     --dry-run=client -o yaml | kubectl apply -f -
+
+{{- end }}

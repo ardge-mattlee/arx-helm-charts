@@ -1,0 +1,77 @@
+suite: deployment tests
+templates:
+  - r2r-deployment.yaml
+  - kmagent-mgt-deployment.yaml
+  - web-deployment.yaml
+  - r2r-dashboard-deployment.yaml
+tests:
+  - it: r2r deployment should have correct configuration
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: r2r-deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: "ghcr.io/ardge-labs/r2r/r2r:dev.latest"
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  - it: kmagent-mgt deployment should have SYS_ADMIN capability
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: kmagent-mgt-deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.add
+          content: SYS_ADMIN
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.add
+          content: DAC_READ_SEARCH
+
+  - it: web deployment should mount nginx config
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: web-deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: nginx-config
+            mountPath: /etc/nginx/nginx.conf
+            subPath: nginx.conf
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: nginx-config
+            configMap:
+              name: RELEASE-NAME-nginx-config
+
+  - it: deployments should have correct resource limits
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: r2r-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: 2000m
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 2Gi
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 500m
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 1Gi

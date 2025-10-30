@@ -8,6 +8,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 
 | Chart | Version | Description |
 |-------|---------|-------------|
+| [arx-app-argent](./charts/arx-app-argent/) | 0.1.0 | AI Knowledge Management Agent - Complete RAG system with R2R and management interface |
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
 | [arx-llm-gateway](./charts/arx-llm-gateway/) | 0.1.0 | LLM Gateway for managing Large Language Model requests on ARX platform |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
@@ -18,6 +19,14 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | Static web frontend for the ARX platform user interface |
 
 ### Chart Features
+
+#### arx-app-argent
+- ✅ **Complete RAG System**: Full-featured Retrieval-Augmented Generation platform
+- ✅ **R2R Integration**: SciPhi R2R engine for document processing and retrieval
+- ✅ **Vector Database**: PostgreSQL with pgvector extension
+- ✅ **Management Interface**: Backend API for knowledge base management
+- ✅ **Web Dashboard**: User-friendly interface for R2R and content management
+- ✅ **Production Ready**: Health checks, persistent storage, and resource management
 
 #### arx-flux
 - ✅ **Complete GitOps Setup**: Flux controllers with integrated internal Git server
@@ -61,7 +70,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 #### arx-platform-api
 - ✅ **Backend API Services**: REST API for ARX platform data management
 - ✅ **Database Integration**: PostgreSQL connection with automated schema management
-- ✅ **GitOps Integration**: Comprehensive RBAC for cluster-wide operations
+- ✅ **GitOps Integration**: Flux-based declarative deployment for applications and AI models
 - ✅ **Persistent Storage**: File storage for application data
 - ✅ **Zero Configuration**: Sensible defaults for immediate deployment
 
@@ -82,6 +91,12 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 ```bash
 # Install or upgrade a chart from OCI registry
 helm upgrade --install my-release oci://ghcr.io/ardge-labs/charts/<chart-name>
+
+# Example: Install/upgrade arx-app-argent
+helm upgrade --install arx-app-argent oci://ghcr.io/ardge-labs/charts/arx-app-argent \
+  --namespace arx-apps \
+  --create-namespace \
+  --set r2r.env.openaiApiKey="your-openai-api-key"
 
 # Example: Install/upgrade arx-flux
 helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \

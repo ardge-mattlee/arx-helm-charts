@@ -1,0 +1,88 @@
+{{- if .Values.kmagentMgt.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-kmagent-mgt
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-app-argent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kmagent-mgt
+spec:
+  replicas: {{ .Values.kmagentMgt.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "arx-app-argent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: kmagent-mgt
+  template:
+    metadata:
+      labels:
+        {{- include "arx-app-argent.labels" . | nindent 8 }}
+        app.kubernetes.io/component: kmagent-mgt
+    spec:
+      containers:
+        - name: kmagent-mgt
+          image: "{{ .Values.kmagentMgt.image.repository }}:{{ .Values.kmagentMgt.image.tag }}"
+          imagePullPolicy: {{ .Values.kmagentMgt.image.pullPolicy }}
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+          env:
+            - name: MGT_R2R_SERVER_URL
+              value: "http://{{ .Release.Name }}-r2r:{{ .Values.r2r.service.port }}"
+            - name: MGT_DATABASE_HOST
+              value: {{ .Release.Name }}-postgres
+            - name: MGT_DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-kmagent-mgt-secret
+                  key: MGT_DATABASE_USER
+            - name: MGT_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-kmagent-mgt-secret
+                  key: MGT_DATABASE_PASSWORD
+          volumeMounts:
+            - name: storage
+              mountPath: /workspace/storage
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.kmagentMgt.resources | nindent 12 }}
+          # Security context for SMB/CIFS mount capability
+          securityContext:
+            capabilities:
+              add:
+                - SYS_ADMIN
+                - DAC_READ_SEARCH
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-kmagent-mgt-storage
+      restartPolicy: Always
+      {{- if .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml .Values.global.imagePullSecrets | nindent 8 }}
+      {{- end }}
+{{- end }}

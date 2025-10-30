@@ -1,0 +1,69 @@
+suite: statefulset tests
+templates:
+  - postgres-statefulset.yaml
+tests:
+  - it: postgres statefulset should have correct configuration
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: "pgvector/pgvector:pg16"
+
+  - it: postgres should have correct environment variables
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: POSTGRES_USER
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-postgres-secret
+                key: POSTGRES_USER
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-postgres-secret
+                key: POSTGRES_PASSWORD
+
+  - it: postgres should have volume claim templates
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].metadata.name
+          value: postgres-data
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.resources.requests.storage
+          value: 10Gi
+      - equal:
+          path: spec.volumeClaimTemplates[1].metadata.name
+          value: postgres-backup
+      - equal:
+          path: spec.volumeClaimTemplates[1].spec.resources.requests.storage
+          value: 5Gi
+
+  - it: postgres should have health probes
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command
+          value:
+            - /bin/sh
+            - -c
+            - pg_isready -U postgres

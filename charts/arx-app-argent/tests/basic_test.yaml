@@ -1,0 +1,105 @@
+suite: basic functionality
+templates:
+  - postgres-statefulset.yaml
+  - postgres-service.yaml
+  - r2r-deployment.yaml
+  - r2r-service.yaml
+  - kmagent-mgt-deployment.yaml
+  - kmagent-mgt-service.yaml
+  - kmagent-mgt-pvc.yaml
+  - r2r-dashboard-deployment.yaml
+  - r2r-dashboard-service.yaml
+  - web-deployment.yaml
+  - web-service.yaml
+  - configmap-nginx.yaml
+  - secrets.yaml
+tests:
+  - it: should render all components with default values
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: postgres-statefulset.yaml
+      - hasDocuments:
+          count: 1
+        template: postgres-service.yaml
+      - hasDocuments:
+          count: 1
+        template: r2r-deployment.yaml
+      - hasDocuments:
+          count: 1
+        template: r2r-service.yaml
+      - hasDocuments:
+          count: 1
+        template: kmagent-mgt-deployment.yaml
+      - hasDocuments:
+          count: 1
+        template: kmagent-mgt-service.yaml
+      - hasDocuments:
+          count: 1
+        template: kmagent-mgt-pvc.yaml
+      - hasDocuments:
+          count: 1
+        template: r2r-dashboard-deployment.yaml
+      - hasDocuments:
+          count: 1
+        template: r2r-dashboard-service.yaml
+      - hasDocuments:
+          count: 1
+        template: web-deployment.yaml
+      - hasDocuments:
+          count: 1
+        template: web-service.yaml
+      - hasDocuments:
+          count: 1
+        template: configmap-nginx.yaml
+      - hasDocuments:
+          count: 3  # 3 Secrets: postgres, r2r, kmagent-mgt
+        template: secrets.yaml
+
+  - it: should set correct release name
+    release:
+      name: test-release
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    asserts:
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-postgres
+        template: postgres-statefulset.yaml
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-r2r
+        template: r2r-deployment.yaml
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-kmagent-mgt
+        template: kmagent-mgt-deployment.yaml
+      - matchRegex:
+          path: metadata.name
+          pattern: ^test-release-web
+        template: web-deployment.yaml
+
+  - it: should use correct namespace
+    release:
+      namespace: custom-namespace
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: postgres-statefulset.yaml
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: r2r-deployment.yaml
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: kmagent-mgt-deployment.yaml
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+        template: web-deployment.yaml

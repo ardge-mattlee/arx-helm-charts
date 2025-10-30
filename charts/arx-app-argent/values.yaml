@@ -1,0 +1,171 @@
+# Default values for arx-app-argent
+# This chart deploys the Argent AI Knowledge Management Agent
+
+# Global settings
+global:
+  # Image pull secrets for private registries
+  imagePullSecrets: []
+
+# PostgreSQL database configuration (StatefulSet)
+postgres:
+  enabled: true
+  replicas: 1
+
+  image:
+    repository: pgvector/pgvector
+    tag: "pg16"
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+
+  storage:
+    size: 10Gi
+    storageClassName: ""
+
+  # PostgreSQL configuration
+  config:
+    user: postgres
+    password: postgres  # Should be changed in production
+    maxConnections: 1024
+
+  service:
+    type: ClusterIP
+    port: 5432
+
+# KM Agent Management Service configuration
+kmagentMgt:
+  enabled: true
+  replicas: 1
+
+  image:
+    repository: ghcr.io/ardge-labs/km-agent/kmagent-mgt
+    tag: "dev"
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 512Gi
+    requests:
+      cpu: 250m
+      memory: 128Mi
+
+  storage:
+    size: 1Gi
+    storageClassName: ""
+
+  # Service configuration
+  service:
+    type: ClusterIP
+    port: 8000
+
+  # Environment variables
+  env:
+    r2rServerUrl: "http://{{ .Release.Name }}-r2r:7272"
+    databaseHost: "{{ .Release.Name }}-postgres"
+    databaseUser: postgres
+    databasePassword: postgres  # Should be changed in production
+
+# R2R Service configuration
+r2r:
+  enabled: true
+  replicas: 1
+
+  image:
+    repository: ghcr.io/ardge-labs/r2r/r2r
+    tag: "dev.latest"
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 2000m
+      memory: 1Gi
+    requests:
+      cpu: 500m
+      memory: 256Mi
+
+  service:
+    type: ClusterIP
+    port: 7272
+
+  # Environment variables
+  env:
+    port: 7272
+    host: "0.0.0.0"
+    logLevel: "INFO"
+    projectName: "r2r_default"
+    telemetryEnabled: false
+
+    # PostgreSQL configuration
+    postgresUser: postgres
+    postgresPassword: postgres  # Should be changed in production
+    postgresHost: "{{ .Release.Name }}-postgres"
+    postgresPort: 5432
+    postgresDbname: postgres
+    postgresMaxConnections: 1024
+
+    # OpenAI API key (required)
+    openaiApiKey: ""  # Must be provided
+
+# R2R Dashboard configuration
+r2rDashboard:
+  enabled: true
+  replicas: 1
+
+  image:
+    repository: sciphiai/r2r-dashboard
+    tag: "1.0.3"
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 128Mi
+    requests:
+      cpu: 100m
+      memory: 64Mi
+
+  service:
+    type: ClusterIP
+    port: 3000
+
+  # Environment variables
+  env:
+    nextPublicApiUrl: "http://{{ .Release.Name }}-r2r:7272"
+
+# Web Frontend (Nginx) configuration
+web:
+  enabled: true
+  replicas: 1
+
+  image:
+    repository: ghcr.io/ardge-labs/km-agent/kmagent-web
+    tag: "dev"
+    pullPolicy: IfNotPresent
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 128Mi
+    requests:
+      cpu: 100m
+      memory: 32Mi
+
+  # Service configuration - NodePort for external access
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30800
+
+  # Nginx configuration will be provided via ConfigMap
+
+# Default admin credentials
+defaultAdmin:
+  email: "admin@example.com"
+  password: "change_me_immediately"

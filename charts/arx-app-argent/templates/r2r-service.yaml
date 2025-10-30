@@ -1,0 +1,20 @@
+{{- if .Values.r2r.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-r2r
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-app-argent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: r2r
+spec:
+  type: {{ .Values.r2r.service.type }}
+  ports:
+    - port: {{ .Values.r2r.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "arx-app-argent.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: r2r
+{{- end }}

@@ -1,0 +1,19 @@
+{{- if .Values.kmagentMgt.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-kmagent-mgt-storage
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-app-argent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kmagent-mgt
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.kmagentMgt.storage.storageClassName }}
+  storageClassName: {{ .Values.kmagentMgt.storage.storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.kmagentMgt.storage.size }}
+{{- end }}

@@ -1,0 +1,95 @@
+{{- if .Values.web.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-nginx-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-app-argent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+data:
+  nginx.conf: |
+    events {
+        worker_connections 1024;
+    }
+
+    http {
+        client_max_body_size 100M;
+
+        # Set MIME types
+        include /etc/nginx/mime.types;
+        default_type application/octet-stream;
+
+        log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                        '$status $body_bytes_sent "$http_referer" '
+                        '"$http_user_agent" "$http_x_forwarded_for"';
+
+        access_log /var/log/nginx/access.log main;
+
+        # Custom 504 error page
+        error_page 504 /504.html;
+
+        # HTTP server
+        server {
+            listen 80;
+            server_name {{ .Release.Name }}-web;
+
+            # Hide Nginx version
+            server_tokens off;
+
+            # Prevent access to hidden files
+            location ~ /\. {
+                deny all;
+                access_log off;
+                log_not_found off;
+            }
+
+            # Backend API reverse proxy /apidoc
+            location /apidoc/ {
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+                proxy_pass http://{{ .Release.Name }}-kmagent-mgt:8000/apidoc/;
+            }
+
+            # Backend API reverse proxy /api
+            location /api/ {
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+
+                # Increase proxy timeout
+                proxy_connect_timeout 60s;
+                proxy_send_timeout 1d;
+                proxy_read_timeout 1d;
+
+                proxy_pass http://{{ .Release.Name }}-kmagent-mgt:8000/api/;
+            }
+
+            # Frontend static files
+            location / {
+                root /usr/share/nginx/html;
+                try_files $uri $uri/ /index.html;
+            }
+
+            # Custom 504 error page
+            location = /504.html {
+                internal;
+                return 504 '<html>
+    <head><title>504 Gateway Time-out - Argent KM Agent</title></head>
+    <body>
+    <center>
+        <h1>504 Gateway Time-out</h1>
+        <p>Argent KM Agent Nginx Gateway Timeout</p>
+        <p>Server: Argent KM Agent Nginx</p>
+        <p>Time: $time_local</p>
+    </center>
+    <hr><center>Argent KM Agent Nginx</center>
+    </body>
+    </html>';
+            }
+        }
+    }
+{{- end }}

@@ -1,0 +1,45 @@
+{{- if .Values.r2rDashboard.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-r2r-dashboard
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-app-argent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: r2r-dashboard
+spec:
+  replicas: {{ .Values.r2rDashboard.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "arx-app-argent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: r2r-dashboard
+  template:
+    metadata:
+      labels:
+        {{- include "arx-app-argent.labels" . | nindent 8 }}
+        app.kubernetes.io/component: r2r-dashboard
+    spec:
+      containers:
+        - name: r2r-dashboard
+          image: "{{ .Values.r2rDashboard.image.repository }}:{{ .Values.r2rDashboard.image.tag }}"
+          imagePullPolicy: {{ .Values.r2rDashboard.image.pullPolicy }}
+          ports:
+            - containerPort: 3000
+              name: http
+              protocol: TCP
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://{{ .Release.Name }}-r2r:{{ .Values.r2r.service.port }}"
+          resources:
+            {{- toYaml .Values.r2rDashboard.resources | nindent 12 }}
+      restartPolicy: Always
+      {{- if .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml .Values.global.imagePullSecrets | nindent 8 }}
+      {{- end }}
+{{- end }}

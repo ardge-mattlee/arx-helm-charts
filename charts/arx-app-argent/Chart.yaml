@@ -1,0 +1,18 @@
+apiVersion: v2
+name: arx-app-argent
+description: Argent AI Knowledge Management Agent - Complete RAG system with management interface
+type: application
+version: 0.1.0
+appVersion: "dev"
+keywords:
+  - argent
+  - rag
+  - ai
+  - knowledge-management
+home: https://github.com/ardge-labs/arx-helm-charts
+sources:
+  - https://github.com/ardge-labs/arx-helm-charts
+  - https://github.com/ardge-labs/ai-km-agent
+maintainers:
+  - name: ARDGE Labs
+    email: support@ardge.com

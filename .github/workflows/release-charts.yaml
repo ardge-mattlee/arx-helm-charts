@@ -67,7 +67,7 @@ jobs:
   release:
     needs: changes
     if: needs.changes.outputs.charts != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ardge-arc-runner
     strategy:
       matrix:
         chart: ${{ fromJson(needs.changes.outputs.charts) }}

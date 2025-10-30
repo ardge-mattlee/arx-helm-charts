@@ -1,0 +1,100 @@
+{{- if .Values.r2r.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-r2r
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-app-argent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: r2r
+spec:
+  replicas: {{ .Values.r2r.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "arx-app-argent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: r2r
+  template:
+    metadata:
+      labels:
+        {{- include "arx-app-argent.labels" . | nindent 8 }}
+        app.kubernetes.io/component: r2r
+    spec:
+      containers:
+        - name: r2r
+          image: "{{ .Values.r2r.image.repository }}:{{ .Values.r2r.image.tag }}"
+          imagePullPolicy: {{ .Values.r2r.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.r2r.env.port }}
+              name: http
+              protocol: TCP
+          env:
+            # R2R Configuration
+            - name: TELEMETRY_ENABLED
+              value: "{{ .Values.r2r.env.telemetryEnabled }}"
+            - name: R2R_PORT
+              value: "{{ .Values.r2r.env.port }}"
+            - name: R2R_HOST
+              value: "{{ .Values.r2r.env.host }}"
+            - name: R2R_LOG_LEVEL
+              value: "{{ .Values.r2r.env.logLevel }}"
+            - name: R2R_PROJECT_NAME
+              value: "{{ .Values.r2r.env.projectName }}"
+            # PostgreSQL Configuration
+            - name: R2R_POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-r2r-secret
+                  key: R2R_POSTGRES_USER
+            - name: R2R_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-r2r-secret
+                  key: R2R_POSTGRES_PASSWORD
+            - name: R2R_POSTGRES_HOST
+              value: {{ .Release.Name }}-postgres
+            - name: R2R_POSTGRES_PORT
+              value: "{{ .Values.r2r.env.postgresPort }}"
+            - name: R2R_POSTGRES_DBNAME
+              value: "{{ .Values.r2r.env.postgresDbname }}"
+            - name: R2R_POSTGRES_MAX_CONNECTIONS
+              value: "{{ .Values.r2r.env.postgresMaxConnections }}"
+            # Hatchet
+            - name: HATCHET_CLIENT_TLS_STRATEGY
+              value: "none"
+            # OpenAI API Key
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-r2r-secret
+                  key: OPENAI_API_KEY
+          livenessProbe:
+            httpGet:
+              path: /v3/health
+              port: {{ .Values.r2r.env.port }}
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /v3/health
+              port: {{ .Values.r2r.env.port }}
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            {{- toYaml .Values.r2r.resources | nindent 12 }}
+      restartPolicy: Always
+      {{- if .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml .Values.global.imagePullSecrets | nindent 8 }}
+      {{- end }}
+{{- end }}

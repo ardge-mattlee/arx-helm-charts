@@ -1,0 +1,77 @@
+suite: service tests
+templates:
+  - web-service.yaml
+  - r2r-service.yaml
+  - kmagent-mgt-service.yaml
+  - postgres-service.yaml
+tests:
+  - it: web service should be NodePort by default
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: web-service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: NodePort
+      - equal:
+          path: spec.ports[0].nodePort
+          value: 30800
+      - equal:
+          path: spec.ports[0].name
+          value: http
+
+  - it: web service can be changed to ClusterIP
+    set:
+      r2r.env.openaiApiKey: "test-key"
+      web.service.type: ClusterIP
+    template: web-service.yaml
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - isNull:
+          path: spec.ports[0].nodePort
+
+  - it: r2r service should be ClusterIP
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: r2r-service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 7272
+
+  - it: kmagent-mgt service should be ClusterIP
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: kmagent-mgt-service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 8000
+
+  - it: postgres service should be ClusterIP
+    set:
+      r2r.env.openaiApiKey: "test-key"
+    template: postgres-service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 5432
