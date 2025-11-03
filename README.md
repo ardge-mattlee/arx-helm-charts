@@ -12,7 +12,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
 | [arx-llm-gateway](./charts/arx-llm-gateway/) | 0.1.0 | LLM Gateway for managing Large Language Model requests on ARX platform |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
-| [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | Kubernetes operator for managing AI models on ARX platform |
+| [arx-operator-models](./charts/arx-operator-models/) | 0.2.0 | Kubernetes operator for managing AI models on ARX platform |
 | [arx-operator-device](./charts/arx-operator-device/) | 0.1.0 | Kubernetes operator for managing compute devices (GPU, NPU, TPU, FPGA) on ARX platform |
 | [arx-platform-api](./charts/arx-platform-api/) | 0.1.0 | Backend API services for the ARX platform infrastructure |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | Core application services for the ARX platform infrastructure |
@@ -49,8 +49,8 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 
 #### arx-operator-models
 - ✅ **AI Model Operator**: Kubernetes operator for AI model lifecycle management
-- ✅ **Resource Management**: Efficient resource allocation for model deployments
-- ✅ **Comprehensive RBAC**: Secure role-based access control
+- ✅ **ModelSource CRD**: Custom resource for managing AI models from multiple sources (HuggingFace, Ollama, HTTP, S3, Git)
+- ✅ **Comprehensive RBAC**: Admin, editor, and viewer roles for fine-grained access control
 - ✅ **Prometheus Metrics**: Built-in metrics endpoint on port 8443
 - ✅ **Production Security**: Non-root execution with minimal privileges
 

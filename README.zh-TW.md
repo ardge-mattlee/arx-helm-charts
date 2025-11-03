@@ -12,7 +12,7 @@
 | [arx-flux](./charts/arx-flux/) | 1.0.1 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
 | [arx-llm-gateway](./charts/arx-llm-gateway/) | 0.1.0 | 用於管理 ARX 平台大型語言模型請求的 LLM 閘道 |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | 用於管理 ARX 平台應用程式的 Kubernetes 操作器 |
-| [arx-operator-models](./charts/arx-operator-models/) | 0.1.0 | 用於管理 ARX 平台 AI 模型的 Kubernetes 操作器 |
+| [arx-operator-models](./charts/arx-operator-models/) | 0.2.0 | 用於管理 ARX 平台 AI 模型的 Kubernetes 操作器 |
 | [arx-operator-device](./charts/arx-operator-device/) | 0.1.0 | 用於在 ARX 平台上管理運算裝置 (GPU, NPU, TPU, FPGA) 的 Kubernetes 操作器 |
 | [arx-platform-api](./charts/arx-platform-api/) | 0.1.0 | ARX 平台基礎架構的後端 API 服務 |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | ARX 平台基礎架構的核心應用服務 |

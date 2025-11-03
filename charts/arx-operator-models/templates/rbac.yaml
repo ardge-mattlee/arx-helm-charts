@@ -47,12 +47,42 @@ metadata:
     {{- include "arx-operator-models.labels" . | nindent 4 }}
 rules:
 - apiGroups:
-  - ""
+  - arx.ardge.com
   resources:
-  - pods
+  - modelsources
   verbs:
+  - create
+  - delete
   - get
   - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources/finalizers
+  verbs:
+  - update
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources/status
+  verbs:
+  - get
+  - patch
+  - update
+- apiGroups:
+  - batch
+  resources:
+  - jobs
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
   - watch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -132,3 +162,71 @@ subjects:
 - kind: ServiceAccount
   name: {{ include "arx-operator-models.fullname" . }}-controller-manager
   namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "arx-operator-models.fullname" . }}-modelsource-admin-role
+  labels:
+    {{- include "arx-operator-models.labels" . | nindent 4 }}
+rules:
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources
+  verbs:
+  - '*'
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "arx-operator-models.fullname" . }}-modelsource-editor-role
+  labels:
+    {{- include "arx-operator-models.labels" . | nindent 4 }}
+rules:
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources/status
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "arx-operator-models.fullname" . }}-modelsource-viewer-role
+  labels:
+    {{- include "arx-operator-models.labels" . | nindent 4 }}
+rules:
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources/status
+  verbs:
+  - get

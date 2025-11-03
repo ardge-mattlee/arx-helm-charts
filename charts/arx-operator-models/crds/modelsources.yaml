@@ -1,0 +1,391 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.19.0
+  name: modelsources.arx.ardge.com
+spec:
+  group: arx.ardge.com
+  names:
+    kind: ModelSource
+    listKind: ModelSourceList
+    plural: modelsources
+    shortNames:
+    - arx-ms
+    - arx-mss
+    singular: modelsource
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .spec.source.type
+      name: Type
+      type: string
+    - jsonPath: .spec.modelInfo.format
+      name: Format
+      type: string
+    - jsonPath: .status.modelInfo.humanReadableSize
+      name: Size
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .status.progress.percentage
+      name: Progress
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1
+    schema:
+      openAPIV3Schema:
+        description: ModelSource is the Schema for the modelsources API
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of ModelSource
+            properties:
+              download:
+                description: Download defines download behavior configuration
+                properties:
+                  maxConcurrency:
+                    description: MaxConcurrency limits concurrent downloads
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  retryLimit:
+                    description: RetryLimit is the maximum number of retry attempts
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  timeout:
+                    description: Timeout is the download timeout duration (e.g., "30m")
+                    type: string
+                type: object
+              modelInfo:
+                description: ModelInfo contains model identification information
+                properties:
+                  customPath:
+                    description: |-
+                      CustomPath is custom directory name for private sources
+                      Only used for private sources (S3/HTTP/Git)
+                    type: string
+                  format:
+                    description: |-
+                      Format is the model format (e.g., "gguf", "safetensors", "bin")
+                      Auto-populated by Reconciler if not provided
+                    type: string
+                type: object
+              source:
+                description: Source defines the model source configuration
+                properties:
+                  git:
+                    description: Git configuration (required if type=git)
+                    properties:
+                      lfs:
+                        description: LFS enables Git LFS support
+                        type: boolean
+                      ref:
+                        description: Ref is the git reference (branch/tag/commit)
+                        type: string
+                      url:
+                        description: URL is the git repository URL
+                        type: string
+                    required:
+                    - url
+                    type: object
+                  http:
+                    description: HTTP configuration (required if type=http)
+                    properties:
+                      checksum:
+                        description: Checksum for validation (e.g., "sha256:abc123...")
+                        type: string
+                      url:
+                        description: URL is the direct download URL
+                        type: string
+                    required:
+                    - url
+                    type: object
+                  huggingface:
+                    description: HuggingFace configuration (required if type=huggingface)
+                    properties:
+                      files:
+                        description: |-
+                          Files specifies which files to download (glob patterns allowed)
+                          If empty, downloads the entire repository
+                        items:
+                          type: string
+                        type: array
+                      repo:
+                        description: Repo is the HuggingFace model repository (e.g.,
+                          "meta-llama/Llama-2-7b-hf")
+                        type: string
+                      revision:
+                        description: Revision is the git revision/branch/tag to download
+                          from (e.g., "main")
+                        type: string
+                      token:
+                        description: Token is a reference to a secret containing HuggingFace
+                          API token for private models
+                        properties:
+                          key:
+                            description: The key of the secret to select from.  Must
+                              be a valid secret key.
+                            type: string
+                          name:
+                            default: ""
+                            description: |-
+                              Name of the referent.
+                              This field is effectively required, but due to backwards compatibility is
+                              allowed to be empty. Instances of this type with an empty value here are
+                              almost certainly wrong.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          optional:
+                            description: Specify whether the Secret or its key must
+                              be defined
+                            type: boolean
+                        required:
+                        - key
+                        type: object
+                        x-kubernetes-map-type: atomic
+                    required:
+                    - repo
+                    type: object
+                  ollama:
+                    description: Ollama configuration (required if type=ollama)
+                    properties:
+                      model:
+                        description: Model is the model identifier (e.g., "llama2:7b",
+                          "mistral:7b-instruct")
+                        type: string
+                      registry:
+                        description: Registry is the Ollama registry URL
+                        type: string
+                    required:
+                    - model
+                    type: object
+                  s3:
+                    description: S3 configuration (required if type=s3)
+                    properties:
+                      bucket:
+                        description: Bucket is the S3 bucket name
+                        type: string
+                      credentials:
+                        description: |-
+                          Credentials is a reference to a secret containing access credentials
+                          Secret should have keys: accessKey, secretKey
+                        properties:
+                          key:
+                            description: The key of the secret to select from.  Must
+                              be a valid secret key.
+                            type: string
+                          name:
+                            default: ""
+                            description: |-
+                              Name of the referent.
+                              This field is effectively required, but due to backwards compatibility is
+                              allowed to be empty. Instances of this type with an empty value here are
+                              almost certainly wrong.
+                              More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                            type: string
+                          optional:
+                            description: Specify whether the Secret or its key must
+                              be defined
+                            type: boolean
+                        required:
+                        - key
+                        type: object
+                        x-kubernetes-map-type: atomic
+                      endpoint:
+                        description: Endpoint is the S3 endpoint URL
+                        type: string
+                      key:
+                        description: Key is the object path in the bucket
+                        type: string
+                    required:
+                    - bucket
+                    - endpoint
+                    - key
+                    type: object
+                  type:
+                    description: Type specifies the source type
+                    enum:
+                    - huggingface
+                    - ollama
+                    - http
+                    - s3
+                    - git
+                    type: string
+                required:
+                - type
+                type: object
+              validation:
+                description: Validation defines validation rules
+                properties:
+                  checksum:
+                    description: Checksum for validation (e.g., "sha256:abc123...")
+                    type: string
+                type: object
+            required:
+            - modelInfo
+            - source
+            type: object
+          status:
+            description: status defines the observed state of ModelSource
+            properties:
+              conditions:
+                description: Conditions represent the latest available observations
+                  of the ModelSource
+                items:
+                  description: Condition contains details for one aspect of the current
+                    state of this API Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        lastTransitionTime is the last time the condition transitioned from one status to another.
+                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        message is a human readable message indicating details about the transition.
+                        This may be an empty string.
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        observedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: |-
+                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                        Producers of specific condition types may define expected values and meanings for this field,
+                        and whether the values are considered a guaranteed API.
+                        The value should be a CamelCase string.
+                        This field may not be empty.
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              jobRef:
+                description: JobRef references the associated download Job
+                properties:
+                  name:
+                    description: Name is the Job name
+                    type: string
+                  uid:
+                    description: UID is the Job UID
+                    type: string
+                type: object
+              lastUpdateTime:
+                description: LastUpdateTime is the last time the status was updated
+                format: date-time
+                type: string
+              modelInfo:
+                description: ModelInfo contains model information after successful
+                  download
+                properties:
+                  actualSize:
+                    description: ActualSize is the actual downloaded size in bytes
+                    format: int64
+                    minimum: 0
+                    type: integer
+                  checksum:
+                    description: Checksum is the verified checksum
+                    type: string
+                  downloadedTime:
+                    description: DownloadedTime is when the download completed
+                    format: date-time
+                    type: string
+                  humanReadableSize:
+                    description: |-
+                      HumanReadableSize is the actual downloaded size in human-readable format (e.g., "13.6Gi", "2.5Mi")
+                      Auto-calculated from ActualSize by Reconciler
+                    type: string
+                  path:
+                    description: Path is the path within the PVC (e.g., "huggingface/llama2-7b--gguf")
+                    type: string
+                type: object
+              phase:
+                description: Phase represents the current phase of the model download
+                type: string
+              progress:
+                description: Progress tracks the download progress
+                properties:
+                  downloadedBytes:
+                    description: DownloadedBytes is the number of bytes downloaded
+                    format: int64
+                    minimum: 0
+                    type: integer
+                  estimatedCompletionTime:
+                    description: EstimatedCompletionTime is the estimated completion
+                      time
+                    format: date-time
+                    type: string
+                  percentage:
+                    description: Percentage is the download percentage (0-100)
+                    format: int32
+                    maximum: 100
+                    minimum: 0
+                    type: integer
+                  startTime:
+                    description: StartTime is when the download started
+                    format: date-time
+                    type: string
+                  totalBytes:
+                    description: TotalBytes is the total size in bytes
+                    format: int64
+                    minimum: 0
+                    type: integer
+                type: object
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

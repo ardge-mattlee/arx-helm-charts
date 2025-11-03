@@ -6,7 +6,8 @@ Kubernetes operator for managing AI models on the ARX platform.
 
 This Helm chart deploys a Kubernetes operator for AI model management:
 - **ARX Models Operator Controller** for model lifecycle management
-- **Comprehensive RBAC Setup** with role-based access control
+- **ModelSource Custom Resource** for managing AI model sources (HuggingFace, Ollama, HTTP, S3, Git)
+- **Comprehensive RBAC Setup** with admin, editor, and viewer roles for access control
 - **Prometheus Metrics Endpoint** for monitoring and observability
 - **Health Monitoring** with liveness and readiness probes
 
@@ -75,9 +76,21 @@ controller:
 
 ```
 1. Helm Install
+   ├─► CRD Installation
+   │   └─► ModelSource CustomResourceDefinition
+   │       ├─► Supports: HuggingFace, Ollama, HTTP, S3, Git sources
+   │       ├─► Status tracking with download progress
+   │       └─► Validation and checksum verification
+   │
    ├─► RBAC Setup
    │   ├─► ServiceAccount creation
-   │   ├─► ClusterRoles (manager, metrics-auth, metrics-reader)
+   │   ├─► ClusterRoles (6 total)
+   │   │   ├─► manager-role (core operator permissions)
+   │   │   ├─► metrics-auth-role (metrics endpoint auth)
+   │   │   ├─► metrics-reader (read-only metrics)
+   │   │   ├─► modelsource-admin-role (full ModelSource access)
+   │   │   ├─► modelsource-editor-role (create/edit/delete)
+   │   │   └─► modelsource-viewer-role (read-only access)
    │   ├─► Role (leader-election)
    │   └─► Bindings (ClusterRoleBinding, RoleBinding)
    │
@@ -104,8 +117,12 @@ controller:
 ```
 
 ### Key Components
-- **Controller Manager**: Core operator logic for AI model management
-- **RBAC System**: Comprehensive role-based access control
+- **ModelSource CRD**: Custom resource for defining AI model sources with multiple provider support
+- **Controller Manager**: Core operator logic for AI model lifecycle management and status tracking
+- **RBAC System**: Comprehensive role-based access control with 6 distinct ClusterRoles
+  - Admin role for full access
+  - Editor role for create/update/delete operations
+  - Viewer role for read-only access
 - **Metrics Endpoint**: Prometheus-compatible metrics on port 8443
 - **Health Probes**: Liveness and readiness checks on port 8081
 
@@ -118,10 +135,14 @@ controller:
 - **Security profiles**: Uses `RuntimeDefault` seccomp profile
 
 ### RBAC
-- **Minimal privileges**: Scoped permissions for pod management
+- **Minimal privileges**: Scoped permissions for ModelSource and Job management
 - **ServiceAccount isolation**: Dedicated ServiceAccount with specific bindings
 - **Leader election role**: Namespace-scoped for controller coordination
 - **Metrics authentication**: Separate roles for metrics access
+- **Role-based access**: Three predefined roles for different access levels:
+  - Admin: Full access to ModelSource resources
+  - Editor: Create, read, update, delete, and watch permissions
+  - Viewer: Read-only access to ModelSource resources
 
 ## Accessing the Operator
 
