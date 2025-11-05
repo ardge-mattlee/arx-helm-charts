@@ -19,6 +19,6 @@ maintainers:
   - name: ARDGE Inc.
     email: support@ardge.com
     url: https://www.ardge.com/
-icon: https://fluxcd.io/img/logos/flux-horizontal-color.png
+icon: https://kubernetes.io/images/wheel.svg
 annotations:
   category: Infrastructure

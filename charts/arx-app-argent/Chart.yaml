@@ -4,6 +4,7 @@ description: Argent AI Knowledge Management Agent - Complete RAG system with man
 type: application
 version: 0.1.0
 appVersion: "dev"
+icon: https://kubernetes.io/images/wheel.svg
 keywords:
   - argent
   - rag

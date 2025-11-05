@@ -16,6 +16,6 @@ maintainers:
   - name: ARDGE Inc.
     email: support@ardge.com
     url: https://www.ardge.com/
-icon: https://raw.githubusercontent.com/ardge-labs/arx-helm-charts/main/docs/logo.png
+icon: https://kubernetes.io/images/wheel.svg
 annotations:
   category: Infrastructure
