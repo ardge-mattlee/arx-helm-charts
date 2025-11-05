@@ -1,7 +1,7 @@
 [tools]
 act = "0.2.82"
-ansible = "12.1.0"
-claude-code = "2.0.33"
+ansible = "12.2.0"
+claude-code = "2.0.34"
 delta = "0.18.2"
 flux2 = "2.7.3"
 gh = "2.83.0"

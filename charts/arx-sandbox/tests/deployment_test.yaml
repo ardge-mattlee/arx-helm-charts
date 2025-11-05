@@ -1,0 +1,99 @@
+suite: test deployment configuration
+templates:
+  - deployment.yaml
+
+tests:
+  - it: should create deployment with correct metadata
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-sandbox
+      - isNotEmpty:
+          path: metadata.labels
+
+  - it: should configure containers correctly
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: dind
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: portainer
+
+  - it: should configure dind container image
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: docker:28.5.1-dind
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: IfNotPresent
+
+  - it: should configure portainer container image
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].image
+          value: portainer/portainer-ce:2.33.3-alpine
+      - equal:
+          path: spec.template.spec.containers[1].imagePullPolicy
+          value: IfNotPresent
+
+  - it: should expose correct ports
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].ports[0].name
+          value: web
+      - equal:
+          path: spec.template.spec.containers[1].ports[0].containerPort
+          value: 9000
+
+  - it: should configure selector labels correctly
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/name"]
+          value: arx-sandbox
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/instance"]
+          value: RELEASE-NAME
+
+  - it: should have init container wait-for-docker
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-docker
+
+  - it: should have security context configured
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: false
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 0
+
+  - it: should have dind privileged mode
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.privileged
+          value: true
+
+  - it: should have volume mounts
+    asserts:
+      - isNotEmpty:
+          path: spec.template.spec.containers[0].volumeMounts
+      - isNotEmpty:
+          path: spec.template.spec.containers[1].volumeMounts
+
+  - it: should have volumes configured
+    asserts:
+      - isNotEmpty:
+          path: spec.template.spec.volumes
+
+  - it: should have health probes configured
+    asserts:
+      - isNotNull:
+          path: spec.template.spec.containers[1].livenessProbe
+      - isNotNull:
+          path: spec.template.spec.containers[1].readinessProbe

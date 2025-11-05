@@ -1,0 +1,49 @@
+{{- if .Values.persistence.enabled }}
+# SECURITY: Persistent volumes for data storage
+# These volumes store sensitive configuration and container data
+
+---
+# Docker data storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "arx-sandbox.fullname" . }}-docker
+  labels:
+    {{- include "arx-sandbox.labels" . | nindent 4 }}
+  annotations:
+    description: "Docker daemon data and images storage"
+    # SECURITY NOTE: Contains all Docker images and container data
+    # Access should be restricted to the Portainer pod
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.persistence.docker.storageClass }}
+  storageClassName: {{ .Values.persistence.docker.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.docker.size }}
+
+---
+# Portainer data storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "arx-sandbox.fullname" . }}-portainer
+  labels:
+    {{- include "arx-sandbox.labels" . | nindent 4 }}
+  annotations:
+    description: "Portainer configuration and database storage"
+    # SECURITY NOTE: Contains Portainer database, authentication tokens, and settings
+    # This is sensitive data - restrict access and backup regularly
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- if .Values.persistence.portainer.storageClass }}
+  storageClassName: {{ .Values.persistence.portainer.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.portainer.size }}
+
+{{- end }}

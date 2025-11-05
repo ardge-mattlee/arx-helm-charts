@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "arx-sandbox.fullname" . }}
+  labels:
+    {{- include "arx-sandbox.labels" . | nindent 4 }}
+  annotations:
+    description: "Service for Portainer web interface"
+    # SECURITY NOTE: This service exposes Portainer UI
+    # Access should be restricted via NetworkPolicy or Ingress configuration
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: web
+      protocol: TCP
+      name: web
+    - port: 8443
+      targetPort: https
+      protocol: TCP
+      name: https
+  selector:
+    {{- include "arx-sandbox.selectorLabels" . | nindent 4 }}
