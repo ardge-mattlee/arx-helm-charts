@@ -2,7 +2,7 @@ apiVersion: v2
 name: arx-flux
 description: Complete Flux GitOps setup with internal Git server for ARX platform
 type: application
-version: 1.0.1
+version: 1.0.2
 appVersion: "2.6.4"
 keywords:
   - flux

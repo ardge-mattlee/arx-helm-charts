@@ -9,7 +9,7 @@
 | Chart | 版本 | 描述 |
 |-------|-----|-----|
 | [arx-app-argent](./charts/arx-app-argent/) | 0.1.0 | AI 知識管理代理 - 整合 R2R 與管理介面的完整 RAG 系統 |
-| [arx-flux](./charts/arx-flux/) | 1.0.1 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
+| [arx-flux](./charts/arx-flux/) | 1.0.2 | 整合內部 Git 伺服器的 Flux GitOps 控制器 |
 | [arx-llm-gateway](./charts/arx-llm-gateway/) | 0.1.0 | 用於管理 ARX 平台大型語言模型請求的 LLM 閘道 |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | 用於管理 ARX 平台應用程式的 Kubernetes 操作器 |
 | [arx-operator-models](./charts/arx-operator-models/) | 0.2.0 | 用於管理 ARX 平台 AI 模型的 Kubernetes 操作器 |
@@ -100,7 +100,7 @@ helm upgrade --install arx-app-argent oci://ghcr.io/ardge-labs/charts/arx-app-ar
 
 # 範例：安裝/升級 arx-flux
 helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
-  --version 1.0.1 \
+  --version 1.0.2 \
   --namespace flux-system \
   --create-namespace
 
@@ -217,7 +217,7 @@ spec:
   chart:
     spec:
       chart: arx-flux
-      version: 1.0.1
+      version: 1.0.2
       sourceRef:
         kind: HelmRepository
         name: ardge-charts

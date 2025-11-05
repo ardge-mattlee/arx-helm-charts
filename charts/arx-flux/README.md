@@ -190,7 +190,7 @@ helm upgrade arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
 
 # Upgrade to specific version
 helm upgrade arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
-  --version 1.0.1 \
+  --version 1.0.2 \
   --namespace flux-system
 ```
 

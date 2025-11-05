@@ -9,7 +9,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | Chart | Version | Description |
 |-------|---------|-------------|
 | [arx-app-argent](./charts/arx-app-argent/) | 0.1.0 | AI Knowledge Management Agent - Complete RAG system with R2R and management interface |
-| [arx-flux](./charts/arx-flux/) | 1.0.1 | Flux GitOps controller with integrated internal Git server |
+| [arx-flux](./charts/arx-flux/) | 1.0.2 | Flux GitOps controller with integrated internal Git server |
 | [arx-llm-gateway](./charts/arx-llm-gateway/) | 0.1.0 | LLM Gateway for managing Large Language Model requests on ARX platform |
 | [arx-operator-apps](./charts/arx-operator-apps/) | 0.1.0 | Kubernetes operator for managing applications on ARX platform |
 | [arx-operator-models](./charts/arx-operator-models/) | 0.2.0 | Kubernetes operator for managing AI models on ARX platform |
@@ -100,7 +100,7 @@ helm upgrade --install arx-app-argent oci://ghcr.io/ardge-labs/charts/arx-app-ar
 
 # Example: Install/upgrade arx-flux
 helm upgrade --install arx-flux oci://ghcr.io/ardge-labs/charts/arx-flux \
-  --version 1.0.1 \
+  --version 1.0.2 \
   --namespace flux-system \
   --create-namespace
 
@@ -217,7 +217,7 @@ spec:
   chart:
     spec:
       chart: arx-flux
-      version: 1.0.1
+      version: 1.0.2
       sourceRef:
         kind: HelmRepository
         name: ardge-charts

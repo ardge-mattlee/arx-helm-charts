@@ -36,7 +36,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: ghcr.io/ardge-labs/arx-git-server:1.0.1
+          value: ghcr.io/ardge-labs/arx-git-server:1.0.2
 
   - it: should mount git volume to correct path
     template: git-server-deployment.yaml
