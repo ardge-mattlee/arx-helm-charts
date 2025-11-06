@@ -1,0 +1,57 @@
+suite: test basic functionality
+templates:
+  - deployment.yaml
+  - service.yaml
+  - pvc.yaml
+
+tests:
+  - it: should render deployment correctly
+    template: deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-sandbox
+
+  - it: should render service correctly
+    template: service.yaml
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.ports[0].port
+          value: 9000
+      - equal:
+          path: spec.ports[0].targetPort
+          value: web
+      - equal:
+          path: spec.type
+          value: ClusterIP
+
+  - it: should render persistent volume claims correctly
+    template: pvc.yaml
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: PersistentVolumeClaim
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-arx-sandbox-docker
+
+  - it: should have correct replicas count
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+
+  - it: should have correct pod security context
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: false
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 0

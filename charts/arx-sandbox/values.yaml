@@ -1,0 +1,214 @@
+# ARX Sandbox - Portainer with Rootless Docker-in-Docker
+# WARNING: This chart is designed for TRUSTED ENVIRONMENTS ONLY
+# Do NOT use in production or multi-tenant clusters
+
+replicaCount: 1
+
+image:
+  # Portainer image
+  portainer:
+    repository: portainer/portainer-ce
+    tag: "2.33.3-alpine"
+    pullPolicy: IfNotPresent
+
+  # DIND image (privileged mode compatible)
+  dind:
+    repository: docker
+    tag: "28.5.1-dind"
+    pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# RBAC Configuration
+# TODO: ServiceAccount and RBAC support
+# Future enhancement to add:
+# - ServiceAccount creation
+# - ClusterRole/Role for fine-grained permissions
+# - ServiceAccountToken mounting control
+# Currently: Uses default service account (minimal isolation)
+#serviceAccount:
+#  create: true
+#  automount: false  # Prevent K8s API access for sandbox environments
+#  name: ""
+
+# Pod annotations
+podAnnotations:
+  description: "Portainer with DIND in privileged mode - trusted environment only"
+
+# Security Context - CRITICAL: Do not change unless you understand the risks
+securityContext:
+  # SECURITY NOTE: DIND container runs in privileged mode for compatibility
+  # Pod-level security context here is overridden by container-level securityContext
+  runAsNonRoot: false
+  runAsUser: 0
+  fsGroupChangePolicy: "OnRootMismatch"
+  seccompProfile:
+    type: RuntimeDefault
+
+# Container Security Context
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1000
+  capabilities:
+    drop:
+      - ALL
+    # Note: DIND requires some capabilities for container management
+    add:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_CHROOT
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 9000
+  targetPort: 9000
+  annotations: {}
+
+# Portainer configuration
+portainer:
+  # REQUIRED: Admin password (must be provided)
+  # Use: --set portainer.adminPassword="your-secure-password"
+  adminPassword: ""
+
+  # Admin username
+  adminUsername: "admin"
+
+  # Enable edge compute features
+  edgeMode: false
+
+  # Data directory
+  dataDir: "/data"
+
+# DIND configuration
+dind:
+  # Storage for docker data
+  storageSize: "10Gi"
+  storageClass: ""  # Use default if empty
+
+  # Log level for docker daemon
+  logLevel: "info"  # debug, info, warn, error
+
+  # Resource limits for DIND
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+# Portainer resources
+resources:
+  requests:
+    memory: "256Mi"
+    cpu: "250m"
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+
+# Autoscaling (generally not recommended for this use case)
+autoscaling:
+  enabled: false
+
+# Node affinity
+affinity: {}
+
+# Tolerations
+tolerations: []
+
+# Network Policies
+# TODO: NetworkPolicy support
+# Future enhancement to add network isolation:
+# - Ingress rules (whitelist of allowed sources)
+# - Egress rules (restrict outbound traffic)
+# - Deny-all default with explicit allow rules
+# Currently: No network policy (pod can access all networks)
+#networkPolicy:
+#  enabled: true
+#  ingress:
+#    namespaceSelector: {}
+#    podSelector: {}
+#    ipBlock:
+#      cidr: "10.0.0.0/8"
+#  egressDNS: true
+
+# Pod Disruption Budget
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+# Data persistence
+persistence:
+  enabled: true
+
+  portainer:
+    size: "2Gi"
+    storageClass: ""
+    mountPath: "/data"
+
+  docker:
+    size: "10Gi"
+    storageClass: ""
+    mountPath: "/var/lib/docker"
+
+# Health checks
+livenessProbe:
+  enabled: true
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  enabled: true
+  initialDelaySeconds: 20
+  periodSeconds: 5
+  timeoutSeconds: 10
+  failureThreshold: 3
+
+# Logging configuration
+logging:
+  # Log level: trace, debug, info, warning, error, fatal, panic
+  level: "info"
+  # Log format: text, json
+  format: "text"
+
+# Security scanning
+securityScanning:
+  # Enable trivy-based vulnerability scanning
+  enabled: false
+
+# IMPORTANT: Compliance and audit settings
+audit:
+  # Enable audit logging
+  enabled: false
+  # Audit log file location
+  logDir: "/data/audit"
+
+# Feature flags
+features:
+  # Enable API key authentication
+  apiKeyAuth: true
+  # Enable LDAP/AD integration
+  ldap: false
+  # Enable OAuth2 integration
+  oauth2: false
+
+# Extra environment variables for Portainer
+extraEnv: []
+# - name: EXTRA_VAR
+#   value: "value"
+
+# Extra labels for all resources
+extraLabels: {}
+
+# Debug mode (CAREFUL: exposes more information)
+debug:
+  enabled: false
+  # Enable verbose logging
+  verbose: false

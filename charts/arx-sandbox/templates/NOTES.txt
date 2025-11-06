@@ -1,0 +1,184 @@
+================================================================================
+  ARX Sandbox - Portainer with Rootless Docker-in-Docker
+================================================================================
+
+⚠️  SECURITY NOTICE - PLEASE READ ⚠️
+================================================================================
+
+This deployment is designed for TRUSTED ENVIRONMENTS ONLY.
+- NOT suitable for production or multi-tenant clusters
+- Runs with rootless (uid=1000) user isolation
+- Exposes Docker socket to Portainer container
+- Requires strong authentication and network isolation
+
+See complete documentation:
+https://github.com/ardge-labs/arx-helm-charts/charts/arx-sandbox
+
+================================================================================
+QUICK START
+================================================================================
+
+1. Check deployment status:
+   kubectl rollout status deployment/{{ include "arx-sandbox.fullname" . }} \
+     -n {{ .Release.Namespace }} --timeout=5m
+
+2. Port forward to access Portainer:
+   kubectl port-forward \
+     svc/{{ include "arx-sandbox.fullname" . }} 9000:9000 \
+     -n {{ .Release.Namespace }}
+
+3. Access Portainer at: http://localhost:9000
+   Username: admin
+   Password: [set during installation]
+
+================================================================================
+IMPORTANT SECURITY CHECKS
+================================================================================
+
+Before using this deployment, verify:
+
+□ TRUSTED ENVIRONMENT
+  - Is this a trusted development/internal cluster?
+  - Are all users trusted?
+  - If NO, do NOT proceed
+
+□ NETWORK ISOLATION
+  - NetworkPolicy is enabled (check values)
+  - Portainer is not exposed to untrusted networks
+  - Access is restricted to known sources only
+
+□ AUTHENTICATION
+  - Strong admin password was configured
+  - Password meets complexity requirements (8+ chars, mixed case, numbers, symbols)
+
+□ BACKUP
+  - Data persistence is enabled
+  - Regular backups of /data volume are scheduled
+  - Have you tested restore procedures?
+
+================================================================================
+SECURITY BOUNDARIES (What is Protected)
+================================================================================
+
+✓ rootless mode prevents host root access
+✓ uid=1000 isolation prevents sensitive file access
+✓ Dropped capabilities prevent privilege escalation
+✓ NetworkPolicy restricts network traffic
+✓ Read-only filesystem enforced where possible
+
+Read-only Access (uid=1000 without privileges):
+✓ System configuration files (/etc/hostname, /etc/ssl, etc)
+✓ Application data in Portainer-managed volumes
+✗ Root home directory (/root)
+✗ Kubernetes secrets in other namespaces
+✗ Host kernel parameters
+
+================================================================================
+POTENTIAL RISKS (What is NOT Protected)
+================================================================================
+
+⚠️  If Portainer is compromised:
+✗ Docker daemon can be accessed
+✗ All containers on this node can be managed
+✗ Container image layers can be inspected
+✗ Other applications' data in containers can be accessed
+✗ Node filesystem (world-readable parts) can be browsed
+
+✗ If a malicious user has access:
+✗ They can deploy arbitrary containers
+✗ They can access all container data
+✗ They can inspect all images
+✗ Network policies may be bypassed by applications
+
+⚠️  NOT SECURE if:
+- Exposed to public internet
+- Multi-tenant cluster (untrusted users)
+- Running untrusted applications
+- No network isolation
+- Weak authentication
+
+================================================================================
+POST-INSTALLATION TASKS
+================================================================================
+
+1. Access Portainer Web UI:
+   kubectl port-forward -n {{ .Release.Namespace }} \
+     svc/{{ include "arx-sandbox.fullname" . }} 9000:9000
+
+   Then visit: http://localhost:9000
+
+2. Change Admin Password (CRITICAL):
+   - Log in with provided credentials
+   - Settings → Admin Panel → Change password
+   - Use strong password (20+ characters recommended)
+
+3. Configure Network Policies:
+   - Review NetworkPolicy if .Values.networkPolicy.enabled = true
+   - Restrict ingress to specific namespaces/IPs
+   - Test with: kubectl get networkpolicies -n {{ .Release.Namespace }}
+
+4. Set Up Monitoring:
+   - Monitor resource usage
+   - Set up alerts for pod restarts
+   - Log all administrative actions
+
+5. Regular Maintenance:
+   - Backup Portainer data regularly
+   - Keep Docker and Portainer images updated
+   - Review security logs periodically
+   - Test disaster recovery procedures
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+Check pod status:
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/name={{ include "arx-sandbox.name" . }}
+
+View logs:
+  kubectl logs -n {{ .Release.Namespace }} \
+    -l app.kubernetes.io/name={{ include "arx-sandbox.name" . }} \
+    -f --all-containers=true
+
+Wait for DIND to start:
+  kubectl logs -n {{ .Release.Namespace }} \
+    -l app.kubernetes.io/name={{ include "arx-sandbox.name" . }} \
+    -c dind -f
+
+Check persistent volumes:
+  kubectl get pvc -n {{ .Release.Namespace }}
+  kubectl get pv
+
+Verify network policy:
+  kubectl describe networkpolicy \
+    {{ include "arx-sandbox.fullname" . }} \
+    -n {{ .Release.Namespace }}
+
+================================================================================
+BACKUP & RECOVERY
+================================================================================
+
+Backup Portainer data (if using persistent volumes):
+  kubectl exec -n {{ .Release.Namespace }} \
+    -it deployment/{{ include "arx-sandbox.fullname" . }} \
+    -c portainer -- tar czf /data/backup.tar.gz /data
+
+Restore from backup:
+  kubectl cp {{ .Release.Namespace }}/{{ include "arx-sandbox.fullname" . }}-0:/data/backup.tar.gz backup.tar.gz
+
+================================================================================
+GETTING HELP
+================================================================================
+
+Documentation:
+  - Portainer Docs: https://docs.portainer.io
+  - Rootless Docker: https://docs.docker.com/engine/security/rootless/
+  - Chart GitHub: https://github.com/ardge-labs/arx-helm-charts
+
+For issues:
+  - Check pod logs: kubectl logs -n {{ .Release.Namespace }} deployment/...
+  - Verify network connectivity
+  - Review security context settings
+  - Check persistent volume availability
+
+================================================================================
