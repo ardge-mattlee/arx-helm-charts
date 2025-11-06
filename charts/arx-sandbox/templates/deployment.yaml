@@ -6,35 +6,32 @@ metadata:
     {{- include "arx-sandbox.labels" . | nindent 4 }}
   annotations:
     description: |
-      Portainer with rootless Docker-in-Docker
+      Portainer with Docker-in-Docker
       ⚠️  SECURITY NOTICE: This deployment is designed for TRUSTED ENVIRONMENTS ONLY
       See README.md for security considerations and warnings
 spec:
-  {{- if not .Values.autoscaling.enabled }}
-  replicas: {{ .Values.replicaCount }}
-  {{- end }}
+  replicas: 1
   selector:
     matchLabels:
       {{- include "arx-sandbox.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
-      annotations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
       labels:
         {{- include "arx-sandbox.selectorLabels" . | nindent 8 }}
     spec:
-      # SECURITY: Pod-level security context
-      # Runs as uid=1000 (non-root) with user namespace isolation
+      # SECURITY: Pod-level security context (required for DIND)
       securityContext:
-        {{- toYaml .Values.securityContext | nindent 8 }}
+        runAsNonRoot: false
+        runAsUser: 0
+        fsGroupChangePolicy: "OnRootMismatch"
+        seccompProfile:
+          type: RuntimeDefault
 
       containers:
-      # Container 1: Docker-in-Docker (rootless)
+      # Container 1: Docker-in-Docker (DIND)
       - name: dind
-        image: "{{ .Values.image.dind.repository }}:{{ .Values.image.dind.tag }}"
-        imagePullPolicy: {{ .Values.image.dind.pullPolicy }}
+        image: "{{ .Values.dind.image.repository }}:{{ .Values.dind.image.tag }}"
+        imagePullPolicy: IfNotPresent
 
         # SECURITY: Container security context for DIND
         # Note: Running DIND in privileged mode for broader compatibility
@@ -48,12 +45,7 @@ spec:
           value: ""
         # SECURITY: Log level set to info to avoid exposing sensitive information in debug mode
         - name: DOCKER_DAEMON_LOG_LEVEL
-          value: {{ .Values.dind.logLevel | quote }}
-
-        ports:
-        - name: docker
-          containerPort: 2375
-          protocol: TCP
+          value: "info"
 
         # Health check for DIND
         livenessProbe:
@@ -90,8 +82,17 @@ spec:
 
       # Container 2: Portainer
       - name: portainer
-        image: "{{ .Values.image.portainer.repository }}:{{ .Values.image.portainer.tag }}"
-        imagePullPolicy: {{ .Values.image.portainer.pullPolicy }}
+        image: "{{ .Values.portainer.image.repository }}:{{ .Values.portainer.image.tag }}"
+        imagePullPolicy: IfNotPresent
+
+        # SECURITY: Container security context for Portainer
+        # Note: Portainer needs write access to its data directory and some runtime files
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+              - ALL
 
         ports:
         - name: web
@@ -106,47 +107,40 @@ spec:
           value: "unix:///var/run/docker.sock"
         # SECURITY: Set log level
         - name: LOG_LEVEL
-          value: {{ .Values.logging.level | quote }}
+          value: "info"
         # SECURITY: Disable telemetry by default
         - name: PORTAINER_TELEMETRY_ENABLED
           value: "false"
-        {{- with .Values.extraEnv }}
-        {{- toYaml . | nindent 8 }}
-        {{- end }}
 
-        # SECURITY: Startup probe to ensure DIND is ready
-        {{- if .Values.livenessProbe.enabled }}
+        # SECURITY: Health probes to monitor Portainer availability
         livenessProbe:
           httpGet:
             path: /api/system/status
             port: web
             scheme: HTTP
-          initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
-          periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
-          timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
-          failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
-        {{- end }}
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
 
-        {{- if .Values.readinessProbe.enabled }}
         readinessProbe:
           httpGet:
             path: /api/system/status
             port: web
             scheme: HTTP
-          initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
-          periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
-          timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
-          failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
-        {{- end }}
+          initialDelaySeconds: 20
+          periodSeconds: 5
+          timeoutSeconds: 10
+          failureThreshold: 3
 
         # Resource limits
         resources:
-          {{- toYaml .Values.resources | nindent 12 }}
+          {{- toYaml .Values.portainer.resources | nindent 12 }}
 
         volumeMounts:
         # SECURITY: Portainer data directory
         - name: portainer-storage
-          mountPath: {{ .Values.portainer.dataDir }}
+          mountPath: /data
         # SECURITY: Docker socket shared with DIND container
         - name: docker-socket
           mountPath: /var/run
@@ -155,7 +149,7 @@ spec:
       # SECURITY: Wait for DIND to be ready before starting Portainer
       initContainers:
       - name: wait-for-docker
-        image: "{{ .Values.image.dind.repository }}:{{ .Values.image.dind.tag }}"
+        image: "{{ .Values.dind.image.repository }}:{{ .Values.dind.image.tag }}"
         # SECURITY: Init container verifies /var/run is prepared for socket sharing
         # DIND daemon creates the socket, Portainer's health checks handle readiness
         securityContext:
@@ -174,23 +168,13 @@ spec:
       volumes:
       # SECURITY: Persistent storage for Docker data
       - name: docker-storage
-        {{- if .Values.persistence.enabled }}
         persistentVolumeClaim:
           claimName: {{ include "arx-sandbox.fullname" . }}-docker
-        {{- else }}
-        emptyDir:
-          sizeLimit: {{ .Values.dind.storageSize }}
-        {{- end }}
 
       # SECURITY: Persistent storage for Portainer data
       - name: portainer-storage
-        {{- if .Values.persistence.enabled }}
         persistentVolumeClaim:
           claimName: {{ include "arx-sandbox.fullname" . }}-portainer
-        {{- else }}
-        emptyDir:
-          sizeLimit: "2Gi"
-        {{- end }}
 
       # SECURITY: Shared volume for Docker socket between containers
       - name: docker-socket

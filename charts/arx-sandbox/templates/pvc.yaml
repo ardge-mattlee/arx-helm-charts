@@ -1,4 +1,3 @@
-{{- if .Values.persistence.enabled }}
 # SECURITY: Persistent volumes for data storage
 # These volumes store sensitive configuration and container data
 
@@ -17,12 +16,12 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  {{- if .Values.persistence.docker.storageClass }}
-  storageClassName: {{ .Values.persistence.docker.storageClass }}
+  {{- if .Values.dind.storage.storageClass }}
+  storageClassName: {{ .Values.dind.storage.storageClass }}
   {{- end }}
   resources:
     requests:
-      storage: {{ .Values.persistence.docker.size }}
+      storage: {{ .Values.dind.storage.size }}
 
 ---
 # Portainer data storage
@@ -39,11 +38,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  {{- if .Values.persistence.portainer.storageClass }}
-  storageClassName: {{ .Values.persistence.portainer.storageClass }}
+  {{- if .Values.portainer.storage.storageClass }}
+  storageClassName: {{ .Values.portainer.storage.storageClass }}
   {{- end }}
   resources:
     requests:
-      storage: {{ .Values.persistence.portainer.size }}
-
-{{- end }}
+      storage: {{ .Values.portainer.storage.size }}

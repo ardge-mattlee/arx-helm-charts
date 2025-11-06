@@ -17,6 +17,7 @@
 | [arx-platform-api](./charts/arx-platform-api/) | 0.1.0 | ARX 平台基礎架構的後端 API 服務 |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | ARX 平台基礎架構的核心應用服務 |
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | ARX 平台使用者界面的靜態網頁前端 |
+| [arx-sandbox](./charts/arx-sandbox/) | 0.2.0 | Portainer 沙箱環境，搭載 Docker-in-Docker 用於隔離容器開發 |
 
 ### Chart 功能
 
@@ -80,6 +81,13 @@
 - ✅ **最小資源**：網頁伺服器的高效資源使用
 - ✅ **生產就緒**：安全上下文和健康監控
 
+#### arx-sandbox
+- ✅ **Docker-in-Docker**：特權 DIND (docker:28.5.1-dind) 提供完整容器管理
+- ✅ **Portainer 介面**：非特權容器 (portainer-ce:2.33.3-alpine) 以 uid=1000 執行
+- ✅ **儲存空間**：Docker 映像/容器 50Gi，Portainer 設定 1Gi
+- ✅ **資源配置**：DIND 4Gi 內存 + 2000m CPU，Portainer 512Mi 內存 + 500m CPU
+- ⚠️ **僅限信任環境**：單一租戶開發使用，不適用於生產環境或多租戶環境
+
 ### 所有 Charts 包含
 - ✅ **全面測試**：使用 helm-unittest 框架的單元測試
 - ✅ **CI/CD 就緒**：自動驗證和安全掃描
@@ -137,6 +145,11 @@ helm upgrade --install arx-platform-core oci://ghcr.io/ardge-labs/charts/arx-pla
 # 範例：安裝/升級 arx-platform-web
 helm upgrade --install arx-platform-web oci://ghcr.io/ardge-labs/charts/arx-platform-web \
   --namespace arx-system \
+  --create-namespace
+
+# 範例：安裝/升級 arx-sandbox (⚠️ 僅限信任環境)
+helm upgrade --install arx-sandbox oci://ghcr.io/ardge-labs/charts/arx-sandbox \
+  --namespace arx-sandbox \
   --create-namespace
 ```
 

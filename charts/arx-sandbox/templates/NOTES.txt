@@ -1,18 +1,25 @@
 ================================================================================
-  ARX Sandbox - Portainer with Rootless Docker-in-Docker
+  ARX Sandbox - Portainer with Privileged Docker-in-Docker
 ================================================================================
 
-⚠️  SECURITY NOTICE - PLEASE READ ⚠️
+⚠️  CRITICAL SECURITY NOTICE ⚠️
 ================================================================================
 
-This deployment is designed for TRUSTED ENVIRONMENTS ONLY.
-- NOT suitable for production or multi-tenant clusters
-- Runs with rootless (uid=1000) user isolation
-- Exposes Docker socket to Portainer container
-- Requires strong authentication and network isolation
+This deployment is ONLY for TRUSTED ENVIRONMENTS:
+- ✓ Personal development machines
+- ✓ Internal company clusters
+- ✓ Small trusted teams only
+- ✗ NOT for production clusters
+- ✗ NOT for multi-tenant environments
+- ✗ NOT for untrusted users
 
-See complete documentation:
-https://github.com/ardge-labs/arx-helm-charts/charts/arx-sandbox
+Key characteristics:
+- DIND runs in privileged mode (full Linux capabilities)
+- Portainer has full Docker daemon access via socket
+- Service exposed to all pods in cluster (no NetworkPolicy)
+- Single replica (not HA, not for production)
+
+Complete documentation: ./README.md
 
 ================================================================================
 QUICK START
@@ -32,153 +39,169 @@ QUICK START
    Password: [set during installation]
 
 ================================================================================
-IMPORTANT SECURITY CHECKS
+PRE-DEPLOYMENT CHECKLIST
 ================================================================================
 
-Before using this deployment, verify:
+Before installing, ensure:
 
-□ TRUSTED ENVIRONMENT
-  - Is this a trusted development/internal cluster?
-  - Are all users trusted?
-  - If NO, do NOT proceed
+✓ Trusted environment?
+  - This is for development/internal use only
+  - All users have been vetted
+  - Production clusters should NOT use this
 
-□ NETWORK ISOLATION
-  - NetworkPolicy is enabled (check values)
-  - Portainer is not exposed to untrusted networks
-  - Access is restricted to known sources only
+✓ Storage and resource requirements?
+  - DIND storage: 50Gi PVC + 4Gi memory limit + 2000m CPU limit
+  - Portainer storage: 1Gi PVC + 512Mi memory limit + 500m CPU limit
+  - Total Pod limits: 4.5Gi memory, 2500m (2.5) CPU cores
+  - Ensure your cluster has sufficient capacity
 
-□ AUTHENTICATION
-  - Strong admin password was configured
-  - Password meets complexity requirements (8+ chars, mixed case, numbers, symbols)
+✓ Backup strategy?
+  - Plan backup procedures for Portainer data (/data)
+  - Document recovery process
 
-□ BACKUP
-  - Data persistence is enabled
-  - Regular backups of /data volume are scheduled
-  - Have you tested restore procedures?
-
-================================================================================
-SECURITY BOUNDARIES (What is Protected)
-================================================================================
-
-✓ rootless mode prevents host root access
-✓ uid=1000 isolation prevents sensitive file access
-✓ Dropped capabilities prevent privilege escalation
-✓ NetworkPolicy restricts network traffic
-✓ Read-only filesystem enforced where possible
-
-Read-only Access (uid=1000 without privileges):
-✓ System configuration files (/etc/hostname, /etc/ssl, etc)
-✓ Application data in Portainer-managed volumes
-✗ Root home directory (/root)
-✗ Kubernetes secrets in other namespaces
-✗ Host kernel parameters
+✓ Know the limitations?
+  - No NetworkPolicy (any pod can access port 9000)
+  - No RBAC (uses default service account)
+  - No TLS (use Ingress for HTTPS)
 
 ================================================================================
-POTENTIAL RISKS (What is NOT Protected)
+WHAT IS PROTECTED vs WHAT IS NOT
 ================================================================================
 
-⚠️  If Portainer is compromised:
-✗ Docker daemon can be accessed
-✗ All containers on this node can be managed
-✗ Container image layers can be inspected
-✗ Other applications' data in containers can be accessed
-✗ Node filesystem (world-readable parts) can be browsed
+✓ PROTECTED:
+  - Host filesystem (pod boundary isolates from host)
+  - Portainer privilege escalation (runs as uid=1000, dropped caps)
+  - Pod resource exhaustion (CPU/memory limits enforced)
+  - External network access (ClusterIP service only)
 
-✗ If a malicious user has access:
-✗ They can deploy arbitrary containers
-✗ They can access all container data
-✗ They can inspect all images
-✗ Network policies may be bypassed by applications
-
-⚠️  NOT SECURE if:
-- Exposed to public internet
-- Multi-tenant cluster (untrusted users)
-- Running untrusted applications
-- No network isolation
-- Weak authentication
+✗ NOT PROTECTED:
+  - Network access from other pods (no NetworkPolicy)
+  - Portainer authentication (basic HTTP auth only)
+  - Docker daemon access (full access if Portainer compromised)
+  - Data encryption (PVCs stored unencrypted)
+  - RBAC/ServiceAccount (uses default SA)
 
 ================================================================================
-POST-INSTALLATION TASKS
+THREAT SCENARIOS
 ================================================================================
 
-1. Access Portainer Web UI:
-   kubectl port-forward -n {{ .Release.Namespace }} \
+⚠️  If Portainer password is weak or compromised:
+- Attacker gains full Docker daemon access
+- Can deploy arbitrary containers
+- Can inspect/modify all container data
+- Can access secrets in environment variables
+- Impact: Complete compromise of workloads on this node
+
+⚠️  If other pods in cluster are compromised:
+- Can access Portainer on port 9000 (no NetworkPolicy)
+- Can attempt brute force or exploit Portainer
+- Can use DIND to escape and attack other nodes
+- Impact: Lateral movement to other cluster resources
+
+⚠️  If host kernel has vulnerabilities:
+- DIND privileged mode could escape to host
+- Could compromise entire node and potentially cluster
+- Impact: Host compromise
+
+⚠️  Configuration mistakes that increase risk:
+- Changing service type to LoadBalancer (exposes to internet)
+- Weak admin password
+- Not keeping Portainer updated
+- Sharing docker.sock with untrusted containers
+
+================================================================================
+IMMEDIATELY AFTER INSTALL (CRITICAL)
+================================================================================
+
+1. Change Portainer admin password:
+   - Access: kubectl port-forward -n {{ .Release.Namespace }} \
      svc/{{ include "arx-sandbox.fullname" . }} 9000:9000
+   - Visit: http://localhost:9000
+   - Login: admin / [password you set]
+   - CHANGE PASSWORD to something strong (20+ chars, mixed case, symbols)
 
-   Then visit: http://localhost:9000
+2. Verify PVC provisioning:
+   kubectl get pvc -n {{ .Release.Namespace }}
+   - arx-sandbox-docker: Should be 50Gi
+   - arx-sandbox-portainer: Should be 1Gi
 
-2. Change Admin Password (CRITICAL):
-   - Log in with provided credentials
-   - Settings → Admin Panel → Change password
-   - Use strong password (20+ characters recommended)
+3. Check pod status:
+   kubectl get pods -n {{ .Release.Namespace }}
+   kubectl describe pod -n {{ .Release.Namespace }} -l app.kubernetes.io/name=arx-sandbox
 
-3. Configure Network Policies:
-   - Review NetworkPolicy if .Values.networkPolicy.enabled = true
-   - Restrict ingress to specific namespaces/IPs
-   - Test with: kubectl get networkpolicies -n {{ .Release.Namespace }}
+4. Monitor initial startup:
+   kubectl logs -n {{ .Release.Namespace }} -f \
+     -l app.kubernetes.io/name=arx-sandbox -c dind
 
-4. Set Up Monitoring:
-   - Monitor resource usage
-   - Set up alerts for pod restarts
-   - Log all administrative actions
-
-5. Regular Maintenance:
-   - Backup Portainer data regularly
-   - Keep Docker and Portainer images updated
-   - Review security logs periodically
-   - Test disaster recovery procedures
+5. Document access procedures:
+   - How to access Portainer
+   - Recovery procedures
+   - Contact info for emergencies
 
 ================================================================================
 TROUBLESHOOTING
 ================================================================================
 
-Check pod status:
-  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/name={{ include "arx-sandbox.name" . }}
+Pod stuck in CreatingContainer:
+  kubectl describe pod -n {{ .Release.Namespace }} \
+    -l app.kubernetes.io/name=arx-sandbox
+  # Check Events section for PVC issues, image pull failures
 
-View logs:
+DIND not starting:
   kubectl logs -n {{ .Release.Namespace }} \
-    -l app.kubernetes.io/name={{ include "arx-sandbox.name" . }} \
-    -f --all-containers=true
+    -l app.kubernetes.io/name=arx-sandbox -c dind
+  # Wait 1-2 minutes for DIND to start (first-time setup)
+  # Check disk space: kubectl top nodes
 
-Wait for DIND to start:
+Portainer cannot connect to DIND:
   kubectl logs -n {{ .Release.Namespace }} \
-    -l app.kubernetes.io/name={{ include "arx-sandbox.name" . }} \
-    -c dind -f
+    -l app.kubernetes.io/name=arx-sandbox -c portainer
+  # Verify DIND is ready: kubectl logs -c dind
 
-Check persistent volumes:
+Cannot access Portainer:
+  kubectl port-forward -n {{ .Release.Namespace }} \
+    svc/{{ include "arx-sandbox.fullname" . }} 9000:9000
+  # Try: curl http://localhost:9000/api/system/status
+
+Storage running full:
   kubectl get pvc -n {{ .Release.Namespace }}
-  kubectl get pv
-
-Verify network policy:
-  kubectl describe networkpolicy \
-    {{ include "arx-sandbox.fullname" . }} \
-    -n {{ .Release.Namespace }}
+  # Check actual usage: kubectl exec -it <pod> -c dind -- du -sh /var/lib/docker
+  # May need to clean Docker images/containers
 
 ================================================================================
 BACKUP & RECOVERY
 ================================================================================
 
-Backup Portainer data (if using persistent volumes):
-  kubectl exec -n {{ .Release.Namespace }} \
-    -it deployment/{{ include "arx-sandbox.fullname" . }} \
-    -c portainer -- tar czf /data/backup.tar.gz /data
+Backup Portainer configuration:
+  POD=$(kubectl get pod -n {{ .Release.Namespace }} -l app.kubernetes.io/name=arx-sandbox -o name | head -1)
+  kubectl exec -n {{ .Release.Namespace }} $POD -c portainer -- tar czf /tmp/backup.tar.gz /data
+  kubectl cp {{ .Release.Namespace }}/$POD:/tmp/backup.tar.gz ./portainer-backup.tar.gz -c portainer
 
 Restore from backup:
-  kubectl cp {{ .Release.Namespace }}/{{ include "arx-sandbox.fullname" . }}-0:/data/backup.tar.gz backup.tar.gz
+  kubectl cp ./portainer-backup.tar.gz {{ .Release.Namespace }}/$POD:/tmp/backup.tar.gz -c portainer
+  kubectl exec -n {{ .Release.Namespace }} $POD -c portainer -- \
+    tar xzf /tmp/backup.tar.gz -C /data --strip-components=1
+  # Restart pod: kubectl rollout restart deployment/arx-sandbox -n {{ .Release.Namespace }}
+
+Important: Backup regularly!
+  - Portainer data is important (/data PVC)
+  - DIND data (Docker images) can be recreated but time-consuming
+  - Test recovery procedures before you need them
 
 ================================================================================
-GETTING HELP
+ADDITIONAL RESOURCES
 ================================================================================
 
 Documentation:
-  - Portainer Docs: https://docs.portainer.io
-  - Rootless Docker: https://docs.docker.com/engine/security/rootless/
-  - Chart GitHub: https://github.com/ardge-labs/arx-helm-charts
+  - README.md: Full technical documentation
+  - Portainer: https://docs.portainer.io
+  - Docker: https://docs.docker.com
 
-For issues:
-  - Check pod logs: kubectl logs -n {{ .Release.Namespace }} deployment/...
-  - Verify network connectivity
-  - Review security context settings
-  - Check persistent volume availability
+Support:
+  - Check Helm values: helm get values <release> -n {{ .Release.Namespace }}
+  - View chart template: helm get manifest <release> -n {{ .Release.Namespace }}
+  - Describe deployment: kubectl describe deployment arx-sandbox -n {{ .Release.Namespace }}
+
+Remember: This is a DEVELOPMENT tool for TRUSTED ENVIRONMENTS only!
 
 ================================================================================

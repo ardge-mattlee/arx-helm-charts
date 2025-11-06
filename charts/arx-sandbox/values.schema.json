@@ -1,225 +1,102 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
-  "title": "Portainer DIND Helm Chart Values Schema",
-  "description": "Security-focused schema for Portainer with rootless Docker-in-Docker",
-  "required": [
-    "portainer"
-  ],
+  "title": "ARX Sandbox - Portainer with Docker-in-Docker Helm Chart Values Schema",
+  "description": "Schema for Portainer with Docker-in-Docker (DIND) in trusted environments",
   "properties": {
-    "replicaCount": {
-      "type": "integer",
-      "description": "Number of replicas (should be 1 for DIND)",
-      "minimum": 1,
-      "maximum": 1,
-      "default": 1
-    },
-    "nameOverride": {
-      "type": "string",
-      "description": "Override chart name",
-      "default": ""
-    },
-    "fullnameOverride": {
-      "type": "string",
-      "description": "Override full name",
-      "default": ""
-    },
-    "image": {
+    "portainer": {
       "type": "object",
-      "description": "Container images configuration",
+      "description": "Portainer configuration",
       "properties": {
-        "dind": {
+        "image": {
           "type": "object",
-          "description": "Docker-in-Docker image",
-          "properties": {
-            "repository": {
-              "type": "string",
-              "description": "DIND image repository",
-              "default": "docker",
-              "pattern": "^[a-z0-9]+(([._-][a-z0-9]+)*)?(/[a-z0-9]+(([._-][a-z0-9]+)*))*$"
-            },
-            "tag": {
-              "type": "string",
-              "description": "DIND image tag",
-              "default": "28.5.1-dind"
-            },
-            "pullPolicy": {
-              "type": "string",
-              "description": "Image pull policy",
-              "enum": ["Always", "IfNotPresent", "Never"],
-              "default": "IfNotPresent"
-            }
-          }
-        },
-        "portainer": {
-          "type": "object",
-          "description": "Portainer image",
+          "description": "Portainer container image",
           "properties": {
             "repository": {
               "type": "string",
               "description": "Portainer image repository",
-              "default": "portainer/portainer-ce",
-              "pattern": "^[a-z0-9]+(([._-][a-z0-9]+)*)?(/[a-z0-9]+(([._-][a-z0-9]+)*))*$"
+              "default": "portainer/portainer-ce"
             },
             "tag": {
               "type": "string",
               "description": "Portainer image tag",
               "default": "2.33.3-alpine"
-            },
-            "pullPolicy": {
-              "type": "string",
-              "description": "Image pull policy",
-              "enum": ["Always", "IfNotPresent", "Never"],
-              "default": "IfNotPresent"
-            }
-          }
-        }
-      }
-    },
-    "portainer": {
-      "type": "object",
-      "required": ["adminPassword"],
-      "properties": {
-        "adminPassword": {
-          "type": "string",
-          "description": "REQUIRED: Portainer admin password (if empty, must be set via --set during install)",
-          "default": ""
-        },
-        "adminUsername": {
-          "type": "string",
-          "description": "Portainer admin username",
-          "default": "admin",
-          "minLength": 3,
-          "maxLength": 50
-        },
-        "dataDir": {
-          "type": "string",
-          "description": "Portainer data directory",
-          "default": "/data"
-        }
-      }
-    },
-    "service": {
-      "type": "object",
-      "description": "Kubernetes service configuration",
-      "properties": {
-        "type": {
-          "type": "string",
-          "description": "Service type",
-          "enum": ["ClusterIP", "NodePort", "LoadBalancer"],
-          "default": "ClusterIP"
-        },
-        "port": {
-          "type": "integer",
-          "description": "Service port",
-          "minimum": 1,
-          "maximum": 65535,
-          "default": 9000
-        }
-      }
-    },
-    "resources": {
-      "type": "object",
-      "description": "Portainer container resource requests and limits",
-      "properties": {
-        "limits": {
-          "type": "object",
-          "properties": {
-            "cpu": {
-              "type": "string",
-              "description": "CPU limit",
-              "pattern": "^[0-9]+(m|$)",
-              "default": "600m"
-            },
-            "memory": {
-              "type": "string",
-              "description": "Memory limit",
-              "pattern": "^[0-9]+(Mi|Gi|Ki)$",
-              "default": "512Mi"
             }
           }
         },
-        "requests": {
+        "storage": {
           "type": "object",
-          "properties": {
-            "cpu": {
-              "type": "string",
-              "description": "CPU request",
-              "pattern": "^[0-9]+(m|$)",
-              "default": "300m"
-            },
-            "memory": {
-              "type": "string",
-              "description": "Memory request",
-              "pattern": "^[0-9]+(Mi|Gi|Ki)$",
-              "default": "256Mi"
-            }
-          }
-        }
-      }
-    },
-    "securityContext": {
-      "type": "object",
-      "description": "Pod security context (privileged DIND mode)",
-      "properties": {
-        "runAsNonRoot": {
-          "type": "boolean",
-          "description": "Run as non-root (false for privileged DIND mode)",
-          "default": false
-        },
-        "runAsUser": {
-          "type": "integer",
-          "description": "User ID (0 for privileged mode, 1000 for rootless mode)",
-          "enum": [0, 1000],
-          "default": 0
-        },
-        "fsGroup": {
-          "type": "integer",
-          "description": "File system group",
-          "default": 0
-        }
-      }
-    },
-    "persistence": {
-      "type": "object",
-      "description": "Persistent storage configuration",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "description": "Enable persistent storage",
-          "default": true
-        },
-        "docker": {
-          "type": "object",
-          "description": "Docker data storage",
-          "properties": {
-            "size": {
-              "type": "string",
-              "description": "Storage size for Docker data",
-              "pattern": "^[0-9]+(Gi|Ti|Mi)$",
-              "default": "10Gi"
-            },
-            "storageClass": {
-              "type": "string",
-              "description": "Storage class name",
-              "default": ""
-            }
-          }
-        },
-        "portainer": {
-          "type": "object",
-          "description": "Portainer data storage",
+          "description": "Portainer persistent storage configuration",
           "properties": {
             "size": {
               "type": "string",
               "description": "Storage size for Portainer data",
               "pattern": "^[0-9]+(Gi|Ti|Mi)$",
-              "default": "2Gi"
+              "default": "1Gi"
             },
             "storageClass": {
               "type": "string",
-              "description": "Storage class name",
+              "description": "Storage class name (leave empty to use cluster default)",
               "default": ""
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "description": "Portainer container resource requests and limits",
+          "properties": {
+            "requests": {
+              "type": "object",
+              "properties": {
+                "memory": {
+                  "type": "string",
+                  "description": "Memory request",
+                  "pattern": "^[0-9]+(Mi|Gi)$",
+                  "default": "256Mi"
+                },
+                "cpu": {
+                  "type": "string",
+                  "description": "CPU request",
+                  "pattern": "^[0-9]+m$",
+                  "default": "250m"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "memory": {
+                  "type": "string",
+                  "description": "Memory limit",
+                  "pattern": "^[0-9]+(Mi|Gi)$",
+                  "default": "512Mi"
+                },
+                "cpu": {
+                  "type": "string",
+                  "description": "CPU limit",
+                  "pattern": "^[0-9]+m$",
+                  "default": "500m"
+                }
+              }
+            }
+          }
+        },
+        "service": {
+          "type": "object",
+          "description": "Kubernetes service configuration for Portainer",
+          "properties": {
+            "type": {
+              "type": "string",
+              "description": "Service type",
+              "enum": ["ClusterIP", "NodePort", "LoadBalancer"],
+              "default": "ClusterIP"
+            },
+            "port": {
+              "type": "integer",
+              "description": "Service port",
+              "minimum": 1,
+              "maximum": 65535,
+              "default": 9000
             }
           }
         }
@@ -229,192 +106,81 @@
       "type": "object",
       "description": "Docker-in-Docker configuration",
       "properties": {
-        "storageSize": {
-          "type": "string",
-          "description": "Storage size for Docker data (legacy, use persistence.docker.size)",
-          "pattern": "^[0-9]+(Gi|Ti|Mi)$",
-          "default": "10Gi"
-        },
-        "logLevel": {
-          "type": "string",
-          "description": "Docker daemon log level",
-          "enum": ["debug", "info", "warn", "error"],
-          "default": "info"
+        "image": {
+          "type": "object",
+          "description": "DIND container image",
+          "properties": {
+            "repository": {
+              "type": "string",
+              "description": "DIND image repository",
+              "default": "docker"
+            },
+            "tag": {
+              "type": "string",
+              "description": "DIND image tag",
+              "default": "28.5.1-dind"
+            }
+          }
         },
         "resources": {
           "type": "object",
           "description": "DIND container resource requests and limits",
           "properties": {
-            "limits": {
-              "type": "object",
-              "properties": {
-                "cpu": {
-                  "type": "string",
-                  "description": "CPU limit",
-                  "pattern": "^[0-9]+(m|$)",
-                  "default": "1000m"
-                },
-                "memory": {
-                  "type": "string",
-                  "description": "Memory limit",
-                  "pattern": "^[0-9]+(Mi|Gi|Ki)$",
-                  "default": "1Gi"
-                }
-              }
-            },
             "requests": {
               "type": "object",
               "properties": {
-                "cpu": {
-                  "type": "string",
-                  "description": "CPU request",
-                  "pattern": "^[0-9]+(m|$)",
-                  "default": "500m"
-                },
                 "memory": {
                   "type": "string",
                   "description": "Memory request",
-                  "pattern": "^[0-9]+(Mi|Gi|Ki)$",
-                  "default": "512Mi"
+                  "pattern": "^[0-9]+(Mi|Gi)$",
+                  "default": "256Mi"
+                },
+                "cpu": {
+                  "type": "string",
+                  "description": "CPU request",
+                  "pattern": "^[0-9]+m$",
+                  "default": "250m"
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "properties": {
+                "memory": {
+                  "type": "string",
+                  "description": "Memory limit",
+                  "pattern": "^[0-9]+(Mi|Gi)$",
+                  "default": "4Gi"
+                },
+                "cpu": {
+                  "type": "string",
+                  "description": "CPU limit",
+                  "pattern": "^[0-9]+m$",
+                  "default": "2000m"
                 }
               }
             }
           }
-        }
-      }
-    },
-    "logging": {
-      "type": "object",
-      "description": "Logging configuration",
-      "properties": {
-        "level": {
-          "type": "string",
-          "description": "Log level",
-          "enum": ["debug", "info", "warn", "error"],
-          "default": "info"
-        }
-      }
-    },
-    "livenessProbe": {
-      "type": "object",
-      "description": "Liveness probe configuration",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": true
         },
-        "initialDelaySeconds": {
-          "type": "integer",
-          "minimum": 0,
-          "default": 60
-        },
-        "periodSeconds": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 10
-        },
-        "timeoutSeconds": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 5
-        },
-        "failureThreshold": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 3
-        }
-      }
-    },
-    "readinessProbe": {
-      "type": "object",
-      "description": "Readiness probe configuration",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": true
-        },
-        "initialDelaySeconds": {
-          "type": "integer",
-          "minimum": 0,
-          "default": 10
-        },
-        "periodSeconds": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 5
-        },
-        "timeoutSeconds": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 5
-        },
-        "failureThreshold": {
-          "type": "integer",
-          "minimum": 1,
-          "default": 3
-        }
-      }
-    },
-    "podAnnotations": {
-      "type": "object",
-      "description": "Pod annotations",
-      "default": {}
-    },
-    "extraLabels": {
-      "type": "object",
-      "description": "Extra labels",
-      "default": {}
-    },
-    "extraEnv": {
-      "type": "array",
-      "description": "Extra environment variables",
-      "default": []
-    },
-    "affinity": {
-      "type": "object",
-      "description": "Pod affinity rules",
-      "default": {}
-    },
-    "tolerations": {
-      "type": "array",
-      "description": "Pod tolerations",
-      "default": []
-    },
-    "serviceAccount": {
-      "type": "object",
-      "description": "Service account configuration (TODO)",
-      "properties": {
-        "create": {
-          "type": "boolean",
-          "default": false
-        },
-        "name": {
-          "type": "string",
-          "default": ""
-        }
-      }
-    },
-    "networkPolicy": {
-      "type": "object",
-      "description": "Network policy configuration (TODO)",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "default": false
-        }
-      }
-    },
-    "autoscaling": {
-      "type": "object",
-      "description": "Autoscaling configuration (not supported for DIND)",
-      "properties": {
-        "enabled": {
-          "type": "boolean",
-          "const": false,
-          "default": false
+        "storage": {
+          "type": "object",
+          "description": "DIND persistent storage configuration",
+          "properties": {
+            "size": {
+              "type": "string",
+              "description": "Storage size for Docker data",
+              "pattern": "^[0-9]+(Gi|Ti|Mi)$",
+              "default": "50Gi"
+            },
+            "storageClass": {
+              "type": "string",
+              "description": "Storage class name (leave empty to use cluster default)",
+              "default": ""
+            }
+          }
         }
       }
     }
   },
-  "additionalProperties": true
+  "additionalProperties": false
 }

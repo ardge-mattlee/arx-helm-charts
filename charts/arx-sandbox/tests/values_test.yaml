@@ -2,19 +2,25 @@ suite: test values configuration
 templates:
   - deployment.yaml
   - service.yaml
+  - pvc.yaml
 
 tests:
-  - it: should use custom image when provided
+  - it: should use custom dind image when provided
     set:
-      image.dind.repository: custom-dind
-      image.dind.tag: custom-tag
-      image.portainer.repository: custom-portainer
-      image.portainer.tag: custom-tag
+      dind.image.repository: custom-dind
+      dind.image.tag: custom-tag
     template: deployment.yaml
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
           value: custom-dind:custom-tag
+
+  - it: should use custom portainer image when provided
+    set:
+      portainer.image.repository: custom-portainer
+      portainer.image.tag: custom-tag
+    template: deployment.yaml
+    asserts:
       - equal:
           path: spec.template.spec.containers[1].image
           value: custom-portainer:custom-tag
@@ -49,10 +55,10 @@ tests:
 
   - it: should configure custom resource limits for portainer
     set:
-      resources.limits.cpu: 600m
-      resources.limits.memory: 1Gi
-      resources.requests.cpu: 300m
-      resources.requests.memory: 512Mi
+      portainer.resources.limits.cpu: 600m
+      portainer.resources.limits.memory: 1Gi
+      portainer.resources.requests.cpu: 300m
+      portainer.resources.requests.memory: 512Mi
     template: deployment.yaml
     asserts:
       - equal:
@@ -68,45 +74,61 @@ tests:
           path: spec.template.spec.containers[1].resources.requests.memory
           value: 512Mi
 
-  - it: should configure custom storage size
+  - it: should configure custom dind storage size
     set:
-      dind.storageSize: 20Gi
-    template: deployment.yaml
+      dind.storage.size: 100Gi
+    template: pvc.yaml
+    documentIndex: 0
     asserts:
-      - isNotEmpty:
-          path: spec.template.spec.volumes
+      - equal:
+          path: spec.resources.requests.storage
+          value: 100Gi
+
+  - it: should configure custom portainer storage size
+    set:
+      portainer.storage.size: 5Gi
+    template: pvc.yaml
+    documentIndex: 1
+    asserts:
+      - equal:
+          path: spec.resources.requests.storage
+          value: 5Gi
 
   - it: should configure service port
     set:
-      service.port: 9000
+      portainer.service.port: 8080
     template: service.yaml
     asserts:
       - equal:
           path: spec.ports[0].port
-          value: 9000
+          value: 8080
 
   - it: should configure service type
     set:
-      service.type: LoadBalancer
+      portainer.service.type: LoadBalancer
     template: service.yaml
     asserts:
       - equal:
           path: spec.type
           value: LoadBalancer
 
-  - it: should disable persistence when specified
-    set:
-      persistence.enabled: false
-    template: deployment.yaml
-    asserts:
-      - isNotNull:
-          path: spec.template.spec.volumes
-
-  - it: should configure dind log level
-    set:
-      dind.logLevel: debug
+  - it: should use dind image with privileged mode
     template: deployment.yaml
     asserts:
       - equal:
-          path: spec.template.spec.containers[0].env[2].value
-          value: debug
+          path: spec.template.spec.containers[0].securityContext.privileged
+          value: true
+
+  - it: should prevent privilege escalation for portainer
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].securityContext.allowPrivilegeEscalation
+          value: false
+
+  - it: should drop all capabilities for portainer
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].securityContext.capabilities.drop[0]
+          value: ALL

@@ -17,6 +17,7 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 | [arx-platform-api](./charts/arx-platform-api/) | 0.1.0 | Backend API services for the ARX platform infrastructure |
 | [arx-platform-core](./charts/arx-platform-core/) | 0.1.0 | Core application services for the ARX platform infrastructure |
 | [arx-platform-web](./charts/arx-platform-web/) | 0.1.0 | Static web frontend for the ARX platform user interface |
+| [arx-sandbox](./charts/arx-sandbox/) | 0.2.0 | Portainer sandbox environment with Docker-in-Docker for isolated container development |
 
 ### Chart Features
 
@@ -80,6 +81,13 @@ Production-ready Helm charts for ARX infrastructure: Flux GitOps, Kubernetes ope
 - ✅ **Minimal Resources**: Efficient resource usage for web servers
 - ✅ **Production Ready**: Security contexts and health monitoring
 
+#### arx-sandbox
+- ✅ **Docker-in-Docker**: Privileged DIND (docker:28.5.1-dind) for full container management
+- ✅ **Portainer UI**: Non-privileged container (portainer-ce:2.33.3-alpine) with uid=1000
+- ✅ **Storage**: 50Gi for Docker images/containers, 1Gi for Portainer configuration
+- ✅ **Resources**: 4Gi memory + 2000m CPU (DIND), 512Mi memory + 500m CPU (Portainer)
+- ⚠️  **Trusted Environments Only**: Single-tenant development use only, not for production or multi-tenant
+
 ### All Charts Include
 - ✅ **Comprehensive Testing**: Unit tests with helm-unittest framework
 - ✅ **CI/CD Ready**: Automated validation and security scanning
@@ -137,6 +145,11 @@ helm upgrade --install arx-platform-core oci://ghcr.io/ardge-labs/charts/arx-pla
 # Example: Install/upgrade arx-platform-web
 helm upgrade --install arx-platform-web oci://ghcr.io/ardge-labs/charts/arx-platform-web \
   --namespace arx-system \
+  --create-namespace
+
+# Example: Install/upgrade arx-sandbox (⚠️  trusted environments only)
+helm upgrade --install arx-sandbox oci://ghcr.io/ardge-labs/charts/arx-sandbox \
+  --namespace arx-sandbox \
   --create-namespace
 ```
 

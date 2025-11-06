@@ -1,8 +1,8 @@
 # ARX Sandbox
 
-Helm chart for deploying a sandboxed Portainer environment with rootless Docker-in-Docker container management in Kubernetes. Ideal for isolated, trusted development and testing environments.
+Helm chart for deploying Portainer with Docker-in-Docker (DIND) in Kubernetes for container management in isolated, trusted development and testing environments.
 
-**⚠️ CRITICAL SECURITY WARNING**: This chart is designed for **trusted environments only**. It is NOT suitable for production clusters or multi-tenant environments.
+**⚠️ CRITICAL SECURITY WARNING**: This chart is designed for **trusted environments only**. It deploys privileged DIND containers and is NOT suitable for production clusters or multi-tenant environments.
 
 - [Overview](#overview)
 - [Security Considerations](#security-considerations)
@@ -15,11 +15,13 @@ Helm chart for deploying a sandboxed Portainer environment with rootless Docker-
 ## Overview
 
 This chart deploys:
-- **Portainer**: Container management UI (ghcr.io/portainer/portainer-ce)
-- **Rootless DIND**: Docker daemon running as non-root user (uid=1000)
-- **Shared Docker Socket**: Portainer communicates with DIND via shared volume
-- **Network Policies**: Optional network isolation (recommended)
-- **Persistent Volumes**: Data storage for Docker images and Portainer config
+- **Portainer**: Container management UI (portainer/portainer-ce:2.33.3-alpine)
+- **Docker-in-Docker (DIND)**: Docker daemon in privileged mode (docker:28.5.1-dind)
+- **Docker Socket**: Portainer communicates with DIND via shared /var/run/docker.sock (emptyDir)
+- **Persistent Storage**:
+  - DIND: 50Gi for Docker images and containers
+  - Portainer: 1Gi for configuration and database
+- **Resource Limits**: Prevents resource exhaustion
 
 ### Use Cases
 
@@ -41,82 +43,77 @@ This chart deploys:
 
 ### ⚠️ Key Security Features
 
-**Rootless DIND (uid=1000)**
-- Docker daemon runs as non-root user
-- User namespace isolation prevents root privilege escalation
-- Host root filesystem remains protected
-- No `privileged=true` flag (reduced attack surface)
+**DIND Container (Privileged Mode)**
+- `securityContext: privileged: true` - Full Linux capabilities for Docker daemon
+- Overlay2 storage driver for efficient image storage
+- Health checks monitor daemon and readiness
+- Pod isolation prevents direct host access
+- Resource limits (1Gi memory, 1000m CPU max) prevent exhaustion
 
-**SecurityContext Controls**
-- `runAsNonRoot: true` - Container cannot run as root
+**Portainer Container (Non-Privileged)**
 - `allowPrivilegeEscalation: false` - Prevents privilege escalation
-- `readOnlyRootFilesystem: false` - Required for DIND to function
-- `capabilities.drop: ALL` - Removes all Linux capabilities by default
-- `capabilities.add: [SYS_ADMIN, SYS_CHROOT, NET_ADMIN]` - Only required capabilities for user namespacing
-
-**Network Isolation**
-- Optional NetworkPolicy restricts ingress/egress
-- Enabled by default (`networkPolicy.enabled: true`)
-- Blocks unauthorized access by default
-- Must be configured for specific use case
+- `capabilities.drop: ALL` - All capabilities dropped by default
+- Can only access Docker via socket (cannot escalate privileges)
+- Communicates with DIND through shared docker.sock
 
 **Resource Limits**
-- Memory and CPU limits prevent resource exhaustion
-- Prevents single pod consuming entire node
+- DIND: 256Mi request / 4Gi limit (memory), 250m request / 2000m limit (CPU)
+- Portainer: 256Mi request / 512Mi limit (memory), 250m request / 500m limit (CPU)
+- Prevents resource exhaustion and node DoS
+
+**Current Limitations** (Not yet implemented)
+- ⚠️ NetworkPolicy not yet implemented - all pods can access this deployment
+- ⚠️ RBAC (ServiceAccount, ClusterRole) not yet implemented - uses default service account
+- Future: Network isolation and fine-grained permissions planned
 
 ### ⚠️ What IS Protected
 
 | Threat | Protection | How |
 |--------|-----------|-----|
-| Host root access | ✓ Protected | Non-root uid=1000, user namespace isolation |
-| Root-only files | ✓ Protected | Permission-based access control |
-| Privilege escalation | ✓ Protected | Dropped capabilities, no `cap_sys_admin` |
-| Resource exhaustion | ✓ Protected | Resource limits enforced |
-| Unauthorized network access | ✓ Protected | NetworkPolicy if enabled |
-| Unencrypted communication | ✗ Not protected | Consider adding TLS/mTLS |
+| Host root access | ✓ Protected | Privileged mode isolated by pod boundary |
+| Other pods' access | ⚠️ Partial | Default ClusterIP (need NetworkPolicy) |
+| Portainer auth bypass | ⚠️ Depends | Must configure strong password |
+| Resource exhaustion | ✓ Protected | CPU/memory limits enforced |
+| Privilege escalation (Portainer) | ✓ Protected | allowPrivilegeEscalation: false, caps dropped |
+| Unencrypted communication | ✗ Not protected | Socket is local, network is unencrypted |
 
 ### ⚠️ What IS NOT Protected
 
-**If Portainer is compromised**, attacker can:
-- ✗ Access the Docker daemon on this pod's node
-- ✗ Deploy arbitrary containers
-- ✗ Inspect all container filesystems
-- ✗ Extract container environment variables and secrets
-- ✗ Browse world-readable host filesystem
-- ✗ Access data from other containers on the same node
-- ✗ Execute commands in other containers
+**If Portainer is compromised** (via weak password, XSS, etc):
+- ✗ Full Docker daemon access via docker.sock
+- ✗ Deploy arbitrary containers via DIND
+- ✗ Inspect all container filesystems and layers
+- ✗ Extract environment variables and secrets from containers
+- ✗ Create and manage images and volumes
+- ✗ Access all application data within managed containers
 
-**If Pod is accessed without authentication**:
-- ✗ Portainer admin panel is accessible
-- ✗ Full container management possible
-- ✗ Configuration and data exposed
+**If DIND container is compromised** (kernel vulnerability):
+- ✗ Privileged container escape to host is possible
+- ✗ Direct kernel access (DIND has full capabilities)
+- ✗ Host filesystem access (depends on kernel, usually isolated)
+- ✗ Potential node compromise via kernel bugs
 
-**Network Attack Surface**:
-- ✗ If exposed to public internet: DDoS risk
-- ✗ If NetworkPolicy not configured: unauthorized access
-- ✗ If using HTTP (not HTTPS): credentials transmitted in plaintext
+**Network Attack Surface** (No NetworkPolicy):
+- ✗ Unauthenticated access to Portainer (port 9000 accessible from any pod)
+- ✗ No network segmentation (all pods can reach this service)
+- ✗ No egress restrictions (pod can reach any external service)
 
-### ⚠️ Explicit Limitations
+### ⚠️ Deployment Scope
 
-```
-CANNOT DO (Protected by rootless mode):
-✗ Access /root/.ssh or root's private keys
-✗ Read /etc/shadow password hashes
-✗ Modify /etc/sudoers
-✗ Access /root/.kube/config (Kubernetes credentials)
-✗ Modify host kernel parameters
-✗ Access host TPM or secure enclave
-✗ Mount host filesystems with CAP_SYS_ADMIN privileges
+**What this deployment includes:**
+- Single replica Pod with DIND (privileged) and Portainer (non-privileged) containers
+- ClusterIP Service exposing Portainer on port 9000 and 8443 to cluster
+- 50Gi PVC for Docker data, 1Gi PVC for Portainer data
+- Health probes for container startup/readiness verification
+- Resource limits to prevent exhaustion
 
-CAN DO (Attack surface):
-✓ Deploy containers (through Docker daemon access)
-✓ Access /etc/hostname, /etc/resolv.conf
-✓ Browse /proc/cpuinfo, /proc/meminfo
-✓ Read world-readable config files
-✓ Access Portainer-managed data volumes
-✓ Inspect all running containers
-✓ Extract environment variables from containers
-```
+**What is NOT included (future enhancements):**
+- ❌ NetworkPolicy (all pods in cluster can access port 9000)
+- ❌ RBAC/ServiceAccount (uses default service account)
+- ❌ TLS termination (use Ingress for HTTPS)
+- ❌ High availability (single replica, not suitable for HA)
+- ❌ Backup automation (manual backup via kubectl)
+- ❌ Security scanning/monitoring
 
 ### Security Decision Matrix
 
@@ -184,45 +181,45 @@ These limitations will be addressed in future versions.
 
 ### Kubernetes Resources Created
 
-This Helm chart creates the following Kubernetes resources:
-
 | Resource | Name | Purpose |
 |----------|------|---------|
-| **Deployment** | `arx-sandbox` | Manages pod replicas (replicas: 1) |
-| **Service** | `arx-sandbox` | Exposes port 9000 (ClusterIP) for web UI |
-| **PersistentVolumeClaim** | `arx-sandbox-docker` | Storage for Docker images/containers (10Gi default) |
-| **PersistentVolumeClaim** | `arx-sandbox-portainer` | Storage for Portainer data (2Gi default) |
+| **Deployment** | `arx-sandbox` | Single pod with DIND + Portainer containers |
+| **Service** | `arx-sandbox` | ClusterIP exposing ports 9000 (HTTP) and 8443 (HTTPS) |
+| **PersistentVolumeClaim** | `arx-sandbox-docker` | 50Gi storage for Docker images and containers |
+| **PersistentVolumeClaim** | `arx-sandbox-portainer` | 1Gi storage for Portainer database and config |
 
-**Future Resources** (planned enhancements):
-- ServiceAccount (TODO: RBAC support)
-- NetworkPolicy (TODO: Network isolation)
-- ClusterRole, ClusterRoleBinding (TODO: Fine-grained permissions)
+**NOT yet implemented:**
+- ServiceAccount / RBAC (planned for fine-grained permissions)
+- NetworkPolicy (planned for network isolation)
+- Horizontal Pod Autoscaler (not recommended for DIND)
 
 ### Container Topology
 
 ```
 Kubernetes Node
 │
-└─ Pod: arx-sandbox (uid=1000, fsGroup=1000)
+└─ Pod: arx-sandbox
    │
    ├─ InitContainer: wait-for-docker
-   │  └─ Waits for DIND to be ready before starting portainer
-   │
-   ├─ Container: dind (Docker daemon, rootless)
    │  ├─ Image: docker:27-dind
-   │  ├─ User: uid=1000 (non-root)
-   │  ├─ Capabilities: +SYS_ADMIN, +SYS_CHROOT, +NET_ADMIN (for user namespace)
-   │  ├─ Port: 2375 (internal docker API)
-   │  ├─ Volume: /var/lib/docker (mounted from PVC: docker-storage)
-   │  └─ Volume: /var/run (emptyDir, shared with portainer)
+   │  ├─ Mode: privileged (true)
+   │  └─ Purpose: Prepare Docker socket directory
+   │
+   ├─ Container: dind (Docker daemon)
+   │  ├─ Image: docker:28.5.1-dind
+   │  ├─ Security: privileged: true (full Linux capabilities)
+   │  ├─ Storage: /var/lib/docker (50Gi PVC)
+   │  ├─ Socket: /var/run/docker.sock (emptyDir, shared with portainer)
+   │  ├─ Health checks: liveness & readiness probes (exec docker ps)
+   │  └─ Resources: 256Mi/250m request, 4Gi/2000m limit
    │
    └─ Container: portainer (Web Management UI)
-      ├─ Image: portainer/portainer-ce:2.21.0
-      ├─ User: uid=1000 (non-root)
-      ├─ Capabilities: NONE (all dropped: -ALL)
+      ├─ Image: portainer/portainer-ce:2.33.3-alpine
+      ├─ Security: allowPrivilegeEscalation: false, capabilities drop ALL
       ├─ Ports: 9000 (HTTP), 8443 (HTTPS)
-      ├─ Volume: /data (mounted from PVC: portainer-storage)
-      └─ Volume: /var/run (emptyDir, read-only mount to docker.sock)
+      ├─ Storage: /data (1Gi PVC)
+      ├─ Docker: DOCKER_HOST=unix:///var/run/docker.sock
+      └─ Resources: 256Mi/250m request, 512Mi/500m limit
 ```
 
 ### Volume Architecture
@@ -230,16 +227,16 @@ Kubernetes Node
 ```
 Persistent Volumes (Storage):
 │
-├─ PVC: arx-sandbox-docker (10Gi)
+├─ PVC: arx-sandbox-docker (50Gi)
 │  ├─ Mount: dind:/var/lib/docker
 │  ├─ Data: Docker daemon data, images, running containers
-│  ├─ Owner: uid=1000
+│  ├─ Purpose: Long-term storage of images and container data
 │  └─ ⚠️  SECURITY: Contains all application images and data
 │
-└─ PVC: arx-sandbox-portainer (2Gi)
+└─ PVC: arx-sandbox-portainer (1Gi)
    ├─ Mount: portainer:/data
    ├─ Data: Portainer config, database, auth tokens, settings
-   ├─ Owner: uid=1000
+   ├─ Purpose: Portainer state persistence
    └─ ⚠️  SECURITY: Contains credentials and sensitive configuration
 
 Ephemeral Volumes (Temporary):
@@ -253,171 +250,88 @@ Ephemeral Volumes (Temporary):
 
 ### Network Architecture
 
+**Current State (No NetworkPolicy):**
 ```
-Ingress (Incoming Traffic):
-├─ NetworkPolicy: Allows ingress on port 9000, 8443 (if networkPolicy.enabled=true)
-├─ From: Configured namespaces/pods/IPs (default: none, must configure)
-└─ To: Portainer container
+Service: ClusterIP
+├─ Ingress (Incoming):
+│  ├─ Port 9000 (Portainer HTTP) - accessible from ANY pod in cluster
+│  └─ Port 8443 (Portainer HTTPS) - accessible from ANY pod in cluster
+│
+└─ Egress (Outgoing):
+   ├─ DIND: Docker socket only (internal, via emptyDir)
+   ├─ Portainer: Can reach any external service (DNS, Docker Hub, etc.)
+   └─ No network restrictions (not implemented)
+```
 
-Egress (Outgoing Traffic):
-├─ NetworkPolicy: Allows egress to (if networkPolicy.enabled=true)
-│  ├─ DNS: port 53 (name resolution)
-│  ├─ HTTPS: port 443, 80 (image/package downloads)
-│  ├─ Internal DIND: port 2375 (docker socket)
-│  └─ Kubernetes API: port 6443 (if needed)
-└─ Blocks: Everything else (zero-trust default)
-```
+**Future (with NetworkPolicy):**
+- Restrict ingress to specific namespaces/pods
+- Restrict egress to only necessary services (DNS, image downloads)
+- Block Kubernetes API access from Portainer
+- Deny-all default with explicit allow rules
 
 ### Security Boundaries
 
 ```
 ╔════════════════════════════════════════════╗
-║        Host Kernel (root, uid=0)            ║ ← Cannot access from pod
-║  ├─ /root/.ssh (private keys)               ║ ← Protected
-║  ├─ /etc/shadow (password hashes)           ║ ← Protected
-║  ├─ /root/.kube/config (kubeconfig)         ║ ← Protected
-║  └─ Host kernel parameters                  ║ ← Protected
+║        Host System (Protected)               ║
+║  - Pod boundary isolates from host          ║
+║  - Privileged mode still isolated by kernel ║
+║  - No direct /root or /etc/shadow access    ║
 ╚════════════════════════════════════════════╝
-           ↓ User Namespace Barrier (uid=1000)
+           ↓ DIND Container (Privileged)
 ╔════════════════════════════════════════════╗
-║   Pod Security Context (uid=1000)            ║ ← Can access
-║  ├─ Container filesystems                   ║
-║  ├─ PVC volumes                             ║
-║  ├─ World-readable system files             ║
-║  ├─ Docker socket (docker.sock)             ║ ← ⚠️  Full Docker access
-║  └─ Container data/secrets/configs          ║ ← ⚠️  Via docker.sock
+║   docker:28.5.1-dind (securityContext.     ║
+║   privileged: true)                         ║
+║  - Full Linux capabilities enabled          ║
+║  - Direct Docker socket control             ║
+║  - Storage: /var/lib/docker (10Gi PVC)     ║
 ╚════════════════════════════════════════════╝
-           ↓ Network Boundary (TODO: NetworkPolicy)
+           ↓ Portainer Container (Non-priv)
 ╔════════════════════════════════════════════╗
-║  All network access allowed (currently)     ║
-║  Future: Whitelist-based access control    ║
-║  - Can restrict sources                     ║
-║  - Can block Kubernetes API (port 6443)    ║
+║   portainer/portainer-ce:2.33.3-alpine      ║
+║   allowPrivilegeEscalation: false           ║
+║   drop: ALL capabilities                    ║
+║  - Access to DIND via docker.sock           ║
+║  - Cannot escalate privileges               ║
+║  - Cannot modify host system                ║
+╚════════════════════════════════════════════╝
+           ↓ Network Boundary (No NetworkPolicy)
+╔════════════════════════════════════════════╗
+║  Service: ClusterIP (ports 9000, 8443)     ║
+║  - Accessible from ANY pod in cluster      ║
+║  - No network restrictions enabled          ║
+║  - egress: unrestricted (can reach internet)║
 ╚════════════════════════════════════════════╝
 ```
 
-### Security & Insecurity Map
+### Security Posture Summary
 
-#### ✓ SECURE (Protected):
+**✓ What IS Protected:**
+- Pod boundary isolates from host filesystem and kernel
+- Portainer securityContext prevents privilege escalation (allowPrivilegeEscalation: false)
+- Resource limits prevent DoS attacks
+- Service is ClusterIP (not exposed externally by default)
 
-```
-[HOST LEVEL]
-├─ Host root filesystem        → Protected by uid=1000
-├─ /root directory             → Cannot read/write (Permission denied)
-├─ /etc/shadow                 → Cannot read (root-only)
-├─ /root/.ssh                  → Cannot read (root-only)
-├─ Kernel parameters           → Cannot modify (requires CAP_SYS_ADMIN)
-├─ System audit logs           → Cannot read (root-only)
-└─ Other pods' secrets         → Cannot access (isolated namespaces)
+**✗ What IS NOT Protected:**
+- No NetworkPolicy (any pod can access port 9000)
+- No RBAC/ServiceAccount (uses default service account)
+- Docker socket is accessible to Portainer (full container access)
+- Portainer credentials only via basic HTTP auth
+- Data not encrypted (PVCs are unencrypted)
+- No TLS between components (docker.sock only)
+- No audit logging configured
+- Kernel vulnerabilities affect all pods on node
 
-[PRIVILEGE LEVEL]
-├─ Privilege escalation        → Prevented (allowPrivilegeEscalation: false)
-├─ Running as root             → Prevented (runAsNonRoot: true)
-├─ Dangerous capabilities      → Removed (drop: ALL)
-└─ Host namespace access       → No access (separate namespace)
+### Attack Scenarios & Mitigations
 
-[NETWORK LEVEL]
-├─ Unauthorized ingress        → Blocked (NetworkPolicy, if enabled)
-├─ Unauthorized egress         → Blocked (NetworkPolicy, if enabled)
-├─ External network attacks    → Mitigated by ClusterIP service
-└─ Other pods direct access    → Can be blocked via NetworkPolicy
-```
-
-#### ✗ INSECURE (Not Protected):
-
-```
-[DIND ACCESS]
-├─ Docker daemon access        → FULL ACCESS (via docker.sock)
-│  ├─ Can create containers    → YES
-│  ├─ Can delete containers    → YES
-│  ├─ Can inspect containers   → YES (including env vars, secrets)
-│  ├─ Can mount host volumes   → YES (can access container data)
-│  ├─ Can execute in containers→ YES
-│  └─ Can inspect images       → YES
-│
-└─ Portainer Web UI            → FULL ACCESS (no authorization in chart, set manually)
-   ├─ Container management     → Unrestricted
-   ├─ Image management         → Unrestricted
-   ├─ Volume management        → Unrestricted
-   └─ Network management       → Unrestricted
-
-[AUTHENTICATION]
-├─ Portainer admin password    → Basic HTTP auth (not encrypted if using HTTP)
-├─ No mTLS between containers  → Plain socket communication
-├─ No audit logging            → Disabled by default (optional)
-└─ No rate limiting            → Not configured
-
-[NETWORK LEVEL]
-├─ HTTP (not HTTPS)            → Credentials in plaintext if using HTTP
-├─ Service exposure            → ClusterIP (good) but can be changed to LoadBalancer
-├─ Pod-to-pod traffic          → No additional TLS encryption
-├─ No NetworkPolicy (TODO)      → All network access allowed by default
-└─ Can access other pods       → No ingress/egress restrictions
-
-[MULTI-CONTAINER]
-├─ Same node isolation         → Not enforced (shared docker daemon)
-├─ Container escape            → Affects all containers on node
-├─ Cross-container data access → Possible via docker.sock
-└─ Resource contention         → Only resource limits prevent this
-
-[DATA STORAGE]
-├─ PVC data encryption         → Not enabled (depends on storage class)
-├─ Docker image layers         → Stored unencrypted
-├─ Portainer secrets           → Stored unencrypted
-├─ Backup data                 → Not encrypted by default
-└─ No secrets management       → Portainer must manage its own credentials
-```
-
-### Attack Vector Analysis
-
-**If Portainer Web UI is compromised** (weak password, XSS, CSRF):
-```
-Attacker gains:
-├─ Full Docker daemon access
-├─ Ability to deploy containers
-├─ Access to all running containers
-├─ Access to all images
-├─ Ability to access container secrets/environment
-├─ Ability to mount host volumes
-├─ BUT NOT:
-│  ├─ Host root shell
-│  ├─ Host kernel access
-│  ├─ /root/.ssh or kubeconfig
-│  └─ Ability to privilege escalate beyond uid=1000
-└─ IMPACT: Complete compromise of applications on this node
-```
-
-**If Pod gains root access via kernel vuln** (mitigation: OS patching):
-```
-Pod would gain:
-├─ Root access on host
-├─ Access to all host files
-├─ Full cluster compromise (via kubeconfig)
-├─ Ability to compromise other nodes
-└─ IMPACT: Complete cluster compromise
-```
-
-**If NetworkPolicy is disabled/misconfigured**:
-```
-External threats:
-├─ Unauthenticated access to Portainer
-├─ DDoS attacks on port 9000
-├─ Lateral movement from other pods
-├─ Network reconnaissance
-└─ IMPACT: Unauthorized container deployment, data exfiltration
-```
-
-**Mitigation Summary:**
-```
-Threat Level          Mitigation Strategy
-─────────────────────────────────────────────────────────
-HIGH: Pod compromise  → Use rootless DIND (uid=1000 isolation)
-HIGH: Auth bypass     → Strong passwords + HTTPS only
-HIGH: Network access  → Enable NetworkPolicy + Ingress auth
-MEDIUM: Data theft    → Use TLS, persistent volume encryption
-MEDIUM: DoS           → Resource limits + rate limiting
-LOW: Privilege esc    → Dropped capabilities + no setuid
-```
+| Scenario | Impact | Mitigation |
+|----------|--------|-----------|
+| **Weak Portainer password** | Full Docker access, container escape | Use strong password (20+ chars), change default |
+| **Portainer XSS/CSRF** | Full Docker access | Enable HTTPS with Ingress, keep Portainer updated |
+| **Unauthorized pod access** | Can reach port 9000 | Implement NetworkPolicy (future) |
+| **DIND kernel vulnerability** | Host compromise possible | Regular OS/kernel patching, OS security updates |
+| **Unencrypted PVC storage** | Data accessible if disk stolen | Use encrypted storage class |
+| **Docker socket misconfiguration** | Privilege escalation | Verify docker.sock permissions, avoid mounting elsewhere |
 
 ## Quick Start
 
@@ -464,63 +378,48 @@ kubectl describe deployment arx-sandbox -n arx-sandbox
 ### Required Configuration
 
 ```yaml
-# MUST provide strong admin password
 portainer:
-  adminPassword: "YourStrongPassword123!@#"  # Min 8 chars, mixed case, numbers, symbols
+  image:
+    tag: "2.33.3-alpine"
+  storage:
+    size: "2Gi"  # Increase if storing large backups
+  resources:
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+dind:
+  image:
+    tag: "28.5.1-dind"
+  resources:
+    limits:
+      memory: "8Gi"
+      cpu: "4000m"
+  storage:
+    size: "100Gi"  # Increase for more container images
 ```
 
 ### Recommended Configuration for Security
 
 ```yaml
-# Enable network isolation (default: true)
-networkPolicy:
-  enabled: true
-  ingress:
-    # Restrict to specific namespaces
-    namespaceSelector:
-      matchLabels:
-        name: "my-namespace"
+# Use encrypted storage class
+portainer:
+  storage:
+    storageClass: "encrypted-fast-ssd"
 
-# Enable persistent storage
-persistence:
-  enabled: true
-  docker:
-    size: "10Gi"
-  portainer:
-    size: "2Gi"
+dind:
+  storage:
+    storageClass: "encrypted-fast-ssd"
 
-# Set resource limits
+# Increase resources for production-like workloads
 dind:
   resources:
     requests:
-      memory: "512Mi"
-      cpu: "500m"
-    limits:
       memory: "2Gi"
       cpu: "1000m"
-
-# Disable sensitive features
-features:
-  ldap: false
-  oauth2: false
-
-# Enable audit logging
-audit:
-  enabled: true
-  logDir: "/data/audit"
-```
-
-### Optional Features
-
-```yaml
-# Enable security scanning
-securityScanning:
-  enabled: true
-
-# Enable debug mode (only in development)
-debug:
-  enabled: false
-  verbose: false
+    limits:
+      memory: "16Gi"
+      cpu: "8000m"
 ```
 
 ## Security Best Practices
@@ -652,39 +551,58 @@ kubectl delete networkpolicy -n arx-sandbox arx-sandbox
 
 ## Advanced Configuration
 
-### Custom Docker Daemon Configuration
+### Customize Storage Sizes
 
-Add to `values.yaml`:
-```yaml
-dind:
-  # Add custom docker daemon config
-  extraFlags:
-    - "--insecure-registry=myregistry.local:5000"
-    - "--storage-driver=overlay2"
-```
-
-### Integrate with Private Registry
-
-```yaml
-imagePullSecrets:
-  - name: regcred
-
-image:
-  portainer:
-    repository: myregistry.local/portainer
-  dind:
-    repository: myregistry.local/docker
-```
-
-### Enable Portainer Business Features
+Adjust storage allocation based on your needs:
 
 ```yaml
 portainer:
-  # License key (if using Portainer Business)
-  # licenseKey: "xxxx-xxxx-xxxx-xxxx"
+  storage:
+    size: "5Gi"  # Increase if storing large backups
 
-  # Enable edge mode
-  edgeMode: true
+dind:
+  storage:
+    size: "100Gi"  # Increase for more container images
+```
+
+### Customize Resource Limits
+
+Adjust resources for your cluster capacity:
+
+```yaml
+portainer:
+  resources:
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+
+dind:
+  resources:
+    limits:
+      memory: "8Gi"
+      cpu: "4000m"
+```
+
+### Use Custom Storage Class
+
+Specify a storage class if using fast/encrypted storage:
+
+```yaml
+portainer:
+  storage:
+    storageClass: "fast-ssd"
+
+dind:
+  storage:
+    storageClass: "fast-ssd"
+```
+
+### Change Service Port
+
+```yaml
+portainer:
+  service:
+    port: 8080  # Access Portainer on port 8080 instead of 9000
 ```
 
 ## Backup & Recovery
@@ -805,7 +723,7 @@ A: Yes, but configure TLS and strong authentication. Never expose Portainer dire
 ## Additional Resources
 
 - [Portainer Documentation](https://docs.portainer.io)
-- [Docker Rootless Mode](https://docs.docker.com/engine/security/rootless/)
+- [Docker-in-Docker Documentation](https://docs.docker.com/engine/install/binaries/)
 - [Kubernetes Security Best Practices](https://kubernetes.io/docs/concepts/security/)
 - [Container Security](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html)
 

@@ -40,11 +40,8 @@ helm.sh/chart: {{ include "arx-sandbox.chart" . }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
-security-context: rootless
+security-context: container-management
 trust-level: internal-only
-{{- with .Values.extraLabels }}
-{{ toYaml . }}
-{{- end }}
 {{- end }}
 
 {{/*

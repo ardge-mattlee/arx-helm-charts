@@ -9,9 +9,9 @@ metadata:
     # SECURITY NOTE: This service exposes Portainer UI
     # Access should be restricted via NetworkPolicy or Ingress configuration
 spec:
-  type: {{ .Values.service.type }}
+  type: {{ .Values.portainer.service.type }}
   ports:
-    - port: {{ .Values.service.port }}
+    - port: {{ .Values.portainer.service.port }}
       targetPort: web
       protocol: TCP
       name: web

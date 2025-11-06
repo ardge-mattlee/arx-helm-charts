@@ -2,7 +2,7 @@ apiVersion: v2
 name: arx-sandbox
 description: Portainer sandbox environment with Docker-in-Docker for isolated container development in trusted environments
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "28.5.1"
 icon: https://kubernetes.io/images/wheel.svg
 keywords:
@@ -11,17 +11,16 @@ keywords:
   - dind
   - sandbox
   - container-management
-  - rootless
 home: https://www.portainer.io
 sources:
   - https://github.com/portainer/portainer
-  - https://docs.docker.com/engine/security/rootless/
+  - https://docs.docker.com/engine/install/
 maintainers:
   - name: ARX Team
     email: team@ardge.com
 annotations:
   # Security classification
-  "securityContext": "rootless"
+  "securityContext": "container-management"
   "multiTenant": "false"
   "production-ready": "false"
   "trust-level": "internal-only"
