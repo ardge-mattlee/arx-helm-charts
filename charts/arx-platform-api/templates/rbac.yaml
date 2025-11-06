@@ -27,6 +27,11 @@ rules:
     resources: ["namespaces"]
     verbs: ["get", "list", "create", "patch", "update"]
 
+  # Nodes access (for GPU detection and node status checks)
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+
   # ConfigMap and Secret access (needed for SSH keys and config)
   - apiGroups: [""]
     resources: ["configmaps", "secrets"]
