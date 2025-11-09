@@ -1,5 +1,5 @@
 apiVersion: v2
-name: vllm
+name: arx-aimodel-vllm
 description: A Helm chart for deploying NVIDIA vLLM with support for KAI scheduler. vLLM is a high-throughput and memory-efficient inference and serving engine for Large Language Models (LLMs). This chart deploys vLLM as a Kubernetes service for scalable AI inference with GPU sharing capabilities.
 type: application
 version: 0.3.0
