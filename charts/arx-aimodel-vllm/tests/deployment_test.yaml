@@ -8,7 +8,7 @@ tests:
           of: Deployment
       - equal:
           path: metadata.name
-          value: RELEASE-NAME-arx-aimodel-vllm
+          value: RELEASE-NAME-vllm
       - isNotEmpty:
           path: metadata.labels
 
@@ -16,7 +16,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].name
-          value: arx-aimodel-vllm
+          value: vllm
       - equal:
           path: spec.template.spec.containers[0].image
           value: nvcr.io/nvidia/vllm:25.09-py3
@@ -37,7 +37,7 @@ tests:
     asserts:
       - equal:
           path: spec.selector.matchLabels["app.kubernetes.io/name"]
-          value: arx-aimodel-vllm
+          value: vllm
       - equal:
           path: spec.selector.matchLabels["app.kubernetes.io/instance"]
           value: RELEASE-NAME
