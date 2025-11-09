@@ -29,9 +29,14 @@ podSecurityContext: {}
 
 securityContext: {}
 
+# Runtime class for GPU workloads (nvidia)
+# Omit or set to empty string for CPU-only deployments
+runtimeClassName: ""
+
 # Drop cache init container configuration
 # When enabled, adds an init container that drops system caches before starting vLLM
 # Requires hostPID, hostNetwork, and privileged security context
+# Recommended for arm64 GB10/Thor platforms
 init_drop_cache: false
 
 service:
@@ -75,7 +80,9 @@ autoscaling:
   targetCPUUtilizationPercentage: 80
   # targetMemoryUtilizationPercentage: 80
 
+# Node selector for architecture-specific scheduling
 nodeSelector: {}
+  # kubernetes.io/arch: arm64
 
 tolerations: []
 

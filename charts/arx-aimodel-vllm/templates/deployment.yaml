@@ -29,7 +29,9 @@ spec:
       {{- if .Values.init_drop_cache }}
       hostPID: true
       {{- end }}
-      runtimeClassName: nvidia
+      {{- if .Values.runtimeClassName }}
+      runtimeClassName: {{ .Values.runtimeClassName }}
+      {{- end }}
       {{- if .Values.kaischeduler }}
       schedulerName: kai-scheduler
       {{- end }}
