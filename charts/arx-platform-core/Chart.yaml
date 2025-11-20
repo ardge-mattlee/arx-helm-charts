@@ -2,7 +2,7 @@ apiVersion: v2
 name: arx-platform-core
 description: A Helm chart for ARX Platform Core deployment
 type: application
-version: 0.1.1
+version: 0.1.2
 appVersion: "dev"
 keywords:
   - arx
