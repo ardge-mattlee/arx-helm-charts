@@ -1,11 +1,10 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: DaemonSet
 metadata:
   name: {{ include "arx-platform-core.fullname" . }}
   labels:
     {{- include "arx-platform-core.labels" . | nindent 4 }}
 spec:
-  replicas: {{ .Values.platformCore.replicas }}
   selector:
     matchLabels:
       {{- include "arx-platform-core.selectorLabels" . | nindent 6 }}
@@ -20,7 +19,31 @@ spec:
         imagePullPolicy: {{ .Values.platformCore.image.pullPolicy }}
         ports:
         - name: http
-          containerPort: 8080
+          containerPort: 50000
           protocol: TCP
+        volumeMounts:
+        - name: arx-socket
+          mountPath: /var/run/arx
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
         resources:
           {{- toYaml .Values.platformCore.resources | nindent 10 }}
+      volumes:
+      - name: arx-socket
+        hostPath:
+          path: /var/run/arx
+          type: DirectoryOrCreate
