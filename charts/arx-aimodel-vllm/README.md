@@ -619,6 +619,10 @@ This configuration will:
 
 **Note**: Multiple releases can run simultaneously on the same node since this does not use `hostNetwork`.
 
+## Monitoring
+
+This chart supports Prometheus metrics monitoring via Prometheus Operator. For detailed information on querying vLLM metrics with curl and Prometheus, see [prometheus-query-examples.md](./prometheus-query-examples.md).
+
 ## API Usage
 
 Once deployed, vLLM provides a REST API compatible with OpenAI's API:

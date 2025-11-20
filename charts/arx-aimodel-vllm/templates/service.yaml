@@ -4,12 +4,15 @@ metadata:
   name: {{ include "vllm.fullname" . }}
   labels:
     {{- include "vllm.labels" . | nindent 4 }}
+    {{- if .Values.metrics.serviceMonitor.enabled }}
+    metrics: "enabled"
+    {{- end }}
 spec:
   type: {{ .Values.service.type }}
   ports:
     - port: {{ .Values.service.port }}
       targetPort: {{ .Values.service.targetPort }}
       protocol: TCP
-      name: http
+      name: {{ if .Values.metrics.serviceMonitor.enabled }}metrics{{ else }}http{{ end }}
   selector:
     {{- include "vllm.selectorLabels" . | nindent 4 }}

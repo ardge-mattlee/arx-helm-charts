@@ -1,0 +1,143 @@
+{{- if and .Values.metrics.prometheusRule.enabled .Values.metrics.serviceMonitor.enabled }}
+{{- if .Values.metrics.prometheusRule.shared }}
+# Shared PrometheusRule for all vLLM deployments
+# This rule applies to all instances automatically via metric name matching
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vllm-shared-recording-rules
+  namespace: {{ .Values.metrics.prometheusRule.namespace | default "monitoring" }}
+  labels:
+    app: vllm
+    {{- with .Values.metrics.prometheusRule.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: vllm-recording-rules
+      interval: {{ .Values.metrics.prometheusRule.interval | default "30s" }}
+      rules:
+        # Request throughput (requests per second)
+        - record: vllm:request_rate
+          expr: |
+            rate(vllm:request_success_total[5m])
+
+        # Token generation rate (tokens per second)
+        - record: vllm:token_generation_rate
+          expr: |
+            rate(vllm:generation_tokens_total[5m])
+
+        # Prompt token processing rate (tokens per second)
+        - record: vllm:prompt_token_rate
+          expr: |
+            rate(vllm:prompt_tokens_total[5m])
+
+        # KV cache utilization percentage
+        - record: vllm:cache_utilization_percent
+          expr: |
+            vllm:kv_cache_usage_perc * 100
+
+        # Prefix cache hit rate
+        - record: vllm:prefix_cache_hit_rate
+          expr: |
+            rate(vllm:prefix_cache_hits[5m]) / rate(vllm:prefix_cache_queries[5m])
+
+        # Average time to first token (p50, p95, p99)
+        - record: vllm:ttft_p50
+          expr: |
+            histogram_quantile(0.50, rate(vllm:time_to_first_token_seconds_bucket[5m]))
+
+        - record: vllm:ttft_p95
+          expr: |
+            histogram_quantile(0.95, rate(vllm:time_to_first_token_seconds_bucket[5m]))
+
+        - record: vllm:ttft_p99
+          expr: |
+            histogram_quantile(0.99, rate(vllm:time_to_first_token_seconds_bucket[5m]))
+
+        # Average inter-token latency (p50, p95, p99)
+        - record: vllm:itl_p50
+          expr: |
+            histogram_quantile(0.50, rate(vllm:inter_token_latency_seconds_bucket[5m]))
+
+        - record: vllm:itl_p95
+          expr: |
+            histogram_quantile(0.95, rate(vllm:inter_token_latency_seconds_bucket[5m]))
+
+        - record: vllm:itl_p99
+          expr: |
+            histogram_quantile(0.99, rate(vllm:inter_token_latency_seconds_bucket[5m]))
+
+        # End-to-end request latency (p50, p95, p99)
+        - record: vllm:e2e_latency_p50
+          expr: |
+            histogram_quantile(0.50, rate(vllm:e2e_request_latency_seconds_bucket[5m]))
+
+        - record: vllm:e2e_latency_p95
+          expr: |
+            histogram_quantile(0.95, rate(vllm:e2e_request_latency_seconds_bucket[5m]))
+
+        - record: vllm:e2e_latency_p99
+          expr: |
+            histogram_quantile(0.99, rate(vllm:e2e_request_latency_seconds_bucket[5m]))
+
+        # Queue time (p50, p95, p99)
+        - record: vllm:queue_time_p50
+          expr: |
+            histogram_quantile(0.50, rate(vllm:request_queue_time_seconds_bucket[5m]))
+
+        - record: vllm:queue_time_p95
+          expr: |
+            histogram_quantile(0.95, rate(vllm:request_queue_time_seconds_bucket[5m]))
+
+        - record: vllm:queue_time_p99
+          expr: |
+            histogram_quantile(0.99, rate(vllm:request_queue_time_seconds_bucket[5m]))
+
+        # Preemption rate
+        - record: vllm:preemption_rate
+          expr: |
+            rate(vllm:num_preemptions_total[5m])
+
+        # Average request queue depth
+        - record: vllm:avg_queue_depth
+          expr: |
+            avg_over_time(vllm:num_requests_waiting[5m])
+
+        # Average concurrent requests
+        - record: vllm:avg_concurrent_requests
+          expr: |
+            avg_over_time(vllm:num_requests_running[5m])
+{{- else }}
+# Per-release PrometheusRule (not recommended for multiple deployments)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "vllm.fullname" . }}
+  namespace: {{ .Values.metrics.prometheusRule.namespace | default .Release.Namespace }}
+  labels:
+    {{- include "vllm.labels" . | nindent 4 }}
+    {{- with .Values.metrics.prometheusRule.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: {{ include "vllm.fullname" . }}-recording-rules
+      interval: {{ .Values.metrics.prometheusRule.interval | default "30s" }}
+      rules:
+        # Request throughput for this specific instance
+        - record: vllm:request_rate
+          expr: |
+            rate(vllm:request_success_total{job="{{ include "vllm.fullname" . }}"}[5m])
+
+        # Token generation rate for this specific instance
+        - record: vllm:token_generation_rate
+          expr: |
+            rate(vllm:generation_tokens_total{job="{{ include "vllm.fullname" . }}"}[5m])
+
+        # E2E latency p95 for this specific instance
+        - record: vllm:e2e_latency_p95
+          expr: |
+            histogram_quantile(0.95, rate(vllm:e2e_request_latency_seconds_bucket{job="{{ include "vllm.fullname" . }}"}[5m]))
+{{- end }}
+{{- end }}

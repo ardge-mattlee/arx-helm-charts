@@ -1,0 +1,36 @@
+# Example: Deploy with Prometheus monitoring enabled
+# This values file enables Prometheus integration via kube-prometheus-stack
+
+# Model configuration
+vllm:
+  model: "Qwen/Qwen3-0.6B-FP8"
+  trustRemoteCode: true
+
+# Enable Prometheus metrics
+metrics:
+  serviceMonitor:
+    enabled: true
+    # Note: The following settings use defaults from values.yaml:
+    # - namespace: "" (same as release namespace)
+    # - interval: 30s
+    # - platform: "arx"
+    # - appCategory: "aimodel"
+    # - appType: "vllm"
+    # - modelName: "" (auto-detected from vllm.model or release name)
+    # - additionalLabels.release: kube-prometheus-stack (default)
+    #
+    # Override additionalLabels if using a different Prometheus release name:
+    # additionalLabels:
+    #   release: my-prometheus
+
+  prometheusRule:
+    enabled: true
+    # Note: The following settings use defaults from values.yaml:
+    # - shared: true (recommended for multiple deployments)
+    # - namespace: monitoring
+    # - interval: 30s
+    # - additionalLabels.release: kube-prometheus-stack (default)
+    #
+    # Override additionalLabels if using a different Prometheus release name:
+    # additionalLabels:
+    #   release: my-prometheus

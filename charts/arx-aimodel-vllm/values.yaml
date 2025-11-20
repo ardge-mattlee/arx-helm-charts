@@ -171,10 +171,52 @@ readinessProbe:
   timeoutSeconds: 5
   failureThreshold: 3
 
-# Monitoring
-monitoring:
-  enabled: false
+# Prometheus metrics configuration
+metrics:
+  # ServiceMonitor configuration for Prometheus Operator
+  # Creates a per-deployment ServiceMonitor that adds metadata labels to metrics
   serviceMonitor:
     enabled: false
+    # Namespace where ServiceMonitor should be created (default: same as release)
+    namespace: ""
+    # Scrape interval
     interval: 30s
-    scrapeTimeout: 10s
+    # ARX Platform standard labels (for multi-app metric organization)
+    # Platform identifier (default: "arx")
+    platform: "arx"
+    # Application category (default: "aimodel" for AI model serving)
+    appCategory: "aimodel"
+    # Application type/engine (default: "vllm")
+    appType: "vllm"
+    # Model name label to add to metrics (auto-detected from vllm.model or release name if not set)
+    modelName: ""
+    # Additional labels for ServiceMonitor (needed for Prometheus Operator selector)
+    # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
+    # Override if your Prometheus Operator uses a different release name
+    additionalLabels:
+      release: kube-prometheus-stack
+    # Additional relabelings to apply to discovered targets
+    # These are applied before scraping and can add/modify labels
+    relabelings: []
+    # Metric relabelings to apply to scraped metrics
+    # These are applied after scraping and can filter/modify metrics
+    metricRelabelings: []
+
+  # PrometheusRule for recording rules and alerts
+  prometheusRule:
+    enabled: false
+    # Shared mode: Creates a single PrometheusRule for ALL vLLM deployments
+    # Recommended for environments with multiple chart releases
+    # When true, uses name "vllm-shared-recording-rules" (only first install creates it)
+    # When false, creates per-release PrometheusRule (may conflict with multiple releases)
+    shared: true
+    # Namespace where PrometheusRule should be created
+    # For shared mode, typically "monitoring"; for per-release, same as chart
+    namespace: monitoring
+    # Evaluation interval for rules
+    interval: 30s
+    # Additional labels for PrometheusRule (needed for Prometheus Operator selector)
+    # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
+    # Override if your Prometheus Operator uses a different release name
+    additionalLabels:
+      release: kube-prometheus-stack
