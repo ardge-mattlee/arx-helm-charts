@@ -2,10 +2,10 @@ suite: test deployment configuration
 templates:
   - deployment.yaml
 tests:
-  - it: should create deployment with correct metadata
+  - it: should create daemonset with correct metadata
     asserts:
       - isKind:
-          of: Deployment
+          of: DaemonSet
       - equal:
           path: metadata.name
           value: RELEASE-NAME-arx-platform-core
@@ -28,7 +28,7 @@ tests:
           value: http
       - equal:
           path: spec.template.spec.containers[0].ports[0].containerPort
-          value: 8080
+          value: 50000
       - equal:
           path: spec.template.spec.containers[0].ports[0].protocol
           value: TCP
@@ -57,8 +57,14 @@ tests:
           path: spec.selector.matchLabels["app.kubernetes.io/instance"]
           value: RELEASE-NAME
 
-  - it: should configure replica count correctly
+  - it: should configure volume mounts correctly
     asserts:
       - equal:
-          path: spec.replicas
-          value: 1
+          path: spec.template.spec.volumes[0].name
+          value: arx-socket
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].name
+          value: arx-socket
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /var/run/arx

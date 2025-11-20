@@ -17,15 +17,6 @@ tests:
           path: spec.template.spec.containers[0].imagePullPolicy
           value: IfNotPresent
 
-  - it: should configure custom replicas
-    set:
-      platformCore.replicas: 3
-    template: deployment.yaml
-    asserts:
-      - equal:
-          path: spec.replicas
-          value: 3
-
   - it: should configure custom resources
     set:
       platformCore.resources.limits.cpu: 1000m

@@ -3,11 +3,11 @@ templates:
   - deployment.yaml
   - service.yaml
 tests:
-  - it: should render deployment correctly
+  - it: should render daemonset correctly
     template: deployment.yaml
     asserts:
       - isKind:
-          of: Deployment
+          of: DaemonSet
       - equal:
           path: metadata.name
           value: RELEASE-NAME-arx-platform-core
@@ -19,7 +19,7 @@ tests:
           of: Service
       - equal:
           path: spec.ports[0].port
-          value: 80
+          value: 50000
       - equal:
           path: spec.ports[0].targetPort
           value: http

@@ -75,7 +75,7 @@
           }
         }
       },
-      "required": ["replicas", "image"]
+      "required": ["image"]
     }
   },
   "required": ["platformCore"]
