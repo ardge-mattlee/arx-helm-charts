@@ -24,6 +24,8 @@ spec:
         volumeMounts:
         - name: arx-socket
           mountPath: /var/run/arx
+        - name: arx-data
+          mountPath: /var/lib/arx
         livenessProbe:
           httpGet:
             path: /healthz
@@ -47,3 +49,6 @@ spec:
         hostPath:
           path: /var/run/arx
           type: DirectoryOrCreate
+      - name: arx-data
+        persistentVolumeClaim:
+          claimName: {{ include "arx-platform-core.fullname" . }}-data

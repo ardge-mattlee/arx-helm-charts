@@ -59,6 +59,7 @@ tests:
 
   - it: should configure volume mounts correctly
     asserts:
+      # Verify hostPath volume
       - equal:
           path: spec.template.spec.volumes[0].name
           value: arx-socket
@@ -68,3 +69,16 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].volumeMounts[0].mountPath
           value: /var/run/arx
+      # Verify PVC volume
+      - equal:
+          path: spec.template.spec.volumes[1].name
+          value: arx-data
+      - equal:
+          path: spec.template.spec.volumes[1].persistentVolumeClaim.claimName
+          value: RELEASE-NAME-arx-platform-core-data
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[1].name
+          value: arx-data
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[1].mountPath
+          value: /var/lib/arx
