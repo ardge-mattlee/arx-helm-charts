@@ -60,3 +60,29 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Determine the image repository to use
+*/}}
+{{- define "llamacpp.imageRepository" -}}
+{{- if .Values.image.repository }}
+{{- .Values.image.repository }}
+{{- else if and .Values.autoImageSelection.enabled (not .Values.image.tag) }}
+{{- .Values.autoImageSelection.defaultRepository }}
+{{- else }}
+{{- .Values.image.repository }}
+{{- end }}
+{{- end }}
+
+{{/*
+Determine the image tag to use
+*/}}
+{{- define "llamacpp.imageTag" -}}
+{{- if .Values.image.tag }}
+{{- .Values.image.tag }}
+{{- else if .Values.autoImageSelection.enabled }}
+{{- .Values.autoImageSelection.defaultTag }}
+{{- else }}
+{{- .Chart.AppVersion }}
+{{- end }}
+{{- end }}

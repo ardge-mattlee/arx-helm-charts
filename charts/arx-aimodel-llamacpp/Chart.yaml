@@ -27,7 +27,16 @@ icon: https://kubernetes.io/images/wheel.svg
 annotations:
   category: AI/ML
   images: |
+    - name: llamacpp-server
+      image: ghcr.io/ggerganov/llama.cpp:server
+      platform: Standard (x86/ARM64 with CPU/CUDA/ROCm support)
     - name: llamacpp-server-cuda
       image: ghcr.io/ggml-org/llama.cpp:server-cuda-b7083
-      platform: NVIDIA GPUs (CUDA support)
+      platform: NVIDIA GPUs (CUDA support) - x86 + NVIDIA GPU
+    - name: llamacpp-dgx-spark
+      image: ghcr.io/ardge-labs/llama-cpp-dgx-spark:server
+      platform: NVIDIA DGX Spark (Grace-Blackwell SOC)
+    - name: llamacpp-server-rocm
+      image: ghcr.io/ggerganov/llama.cpp:server-rocm
+      platform: AMD GPUs (ROCm support)
   licenses: MIT

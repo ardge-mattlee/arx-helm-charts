@@ -7,8 +7,34 @@ replicaCount: 1
 image:
   repository: ghcr.io/ggml-org/llama.cpp
   pullPolicy: IfNotPresent
-  # Overrides the image tag whose default is the chart appVersion.
-  tag: "server-cuda-b7083"
+  # Overrides the image tag whose default is auto-selected based on node type
+  # Leave empty for automatic selection:
+  # - DGX Spark nodes (NVIDIA-GB*): ghcr.io/ardge-labs/llama-cpp-dgx-spark:server
+  # - x86 + NVIDIA GPU nodes: server-cuda-b7083
+  # Manual override options:
+  # - For CPU-only: use "server" or "server-intel" (with Intel optimizations)
+  # - For NVIDIA GPUs: use "server-cuda-b7083" (CUDA support)
+  # - For AMD GPUs: use "server-rocm" (ROCm support)
+  # - For Vulkan: use "server-vulkan"
+  tag: ""
+
+# Automatic image selection for heterogeneous clusters
+# When enabled and image.tag is empty, the chart will automatically select
+# the appropriate image based on node labels
+autoImageSelection:
+  enabled: true
+  # Default image for standard x86 + NVIDIA GPU nodes
+  defaultTag: "server-cuda-b7083"
+  defaultRepository: "ghcr.io/ggml-org/llama.cpp"
+  # DGX Spark specific configuration
+  dgxSpark:
+    enabled: true
+    # Image to use for DGX Spark nodes (NVIDIA Grace-Blackwell)
+    repository: "ghcr.io/ardge-labs/llama-cpp-dgx-spark"
+    tag: "server"
+    # Node label selector for DGX Spark nodes
+    nodeLabelKey: "nvidia.com/gpu.product"
+    nodeLabelPrefix: "NVIDIA-GB"
 
 imagePullSecrets: []
 nameOverride: ""

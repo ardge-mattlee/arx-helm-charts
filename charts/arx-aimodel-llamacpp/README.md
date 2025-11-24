@@ -43,9 +43,26 @@ helm install my-llamacpp arx-aimodel-llamacpp \
 | `llamacpp.hfToken` | HuggingFace token for gated models | `""` |
 | `llamacpp.gpuLayers` | Number of layers to offload to GPU (-1 for all) | `-1` |
 | `llamacpp.contextSize` | Context size in tokens | `8192` |
+| `image.tag` | Image tag (empty for auto-selection) | `""` |
+| `autoImageSelection.enabled` | Enable automatic image selection | `true` |
 | `runtimeClassName` | Runtime class for GPU workloads | `""` |
 | `kaischeduler.queue` | KAI scheduler queue name | `""` |
 | `kaischeduler.gpuMemoryMiB` | GPU memory allocation in MiB | `""` |
+
+### Automatic Image Selection
+
+The chart supports automatic image selection for heterogeneous clusters:
+
+- **DGX Spark nodes** (NVIDIA Grace-Blackwell): Uses `ghcr.io/ardge-labs/llama-cpp-dgx-spark:server`
+- **Standard x86 + NVIDIA GPU nodes**: Uses `ghcr.io/ggml-org/llama.cpp:server-cuda-b7083`
+
+To manually override the image, set `image.tag`:
+
+```bash
+helm install my-llamacpp arx-aimodel-llamacpp \
+  --set llamacpp.model="Qwen/Qwen2.5-0.5B-Instruct-GGUF" \
+  --set image.tag="server-rocm"  # For AMD GPUs
+```
 
 ## Examples
 
