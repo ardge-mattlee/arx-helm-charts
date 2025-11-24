@@ -17,7 +17,7 @@ tests:
           count: 1
         template: serviceaccount.yaml
       - hasDocuments:
-          count: 7  # 3 clusterroles, 1 role, 3 clusterrolebindings, 1 rolebinding
+          count: 10  # Updated after adding PVC/PV/Pod RBAC permissions
         template: rbac.yaml
       - isKind:
           of: Deployment
