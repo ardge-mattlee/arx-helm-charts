@@ -21,14 +21,14 @@ Install with a specific model from HuggingFace:
 
 ```bash
 helm install my-llamacpp arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen2.5-0.5B-Instruct-GGUF"
+  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF"
 ```
 
 ### With GPU Support
 
 ```bash
 helm install my-llamacpp arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen2.5-0.5B-Instruct-GGUF" \
+  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF" \
   --set runtimeClassName="nvidia" \
   --set resources.limits."nvidia\.com/gpu"=1
 ```
@@ -63,7 +63,7 @@ To manually override the image, set `image.tag`:
 
 ```bash
 helm install my-llamacpp arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen2.5-0.5B-Instruct-GGUF" \
+  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF" \
   --set image.tag="server-rocm"  # For AMD GPUs
 ```
 
@@ -73,7 +73,7 @@ helm install my-llamacpp arx-aimodel-llamacpp \
 
 ```bash
 helm install qwen-small arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen2.5-0.5B-Instruct-GGUF" \
+  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF" \
   --set runtimeClassName="nvidia"
 ```
 
@@ -130,6 +130,53 @@ The ServiceMonitor adds ARX platform standard labels to all metrics:
 - `model_name`: Model identifier
 - `release`: Helm release name
 - `namespace`, `pod`, `service`, `node`: Kubernetes metadata
+
+### Production Setup with Persistence and Monitoring
+
+Create a values file `values-production.yaml` that combines persistent storage and monitoring:
+
+```yaml
+llamacpp:
+  model: "Qwen/Qwen2.5-7B-Instruct-GGUF"
+  metrics: true  # Enable /metrics endpoint
+  gpuLayers: -1
+  contextSize: 8192
+
+# Persist downloaded models
+persistence:
+  enabled: true
+  existingClaim: "llama-models-pvc"
+  mountPath: /root/.cache/llama.cpp
+
+# Enable Prometheus monitoring
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    modelName: "qwen-7b"
+  # PrometheusRule is enabled by default
+
+# GPU configuration
+runtimeClassName: "nvidia"
+resources:
+  limits:
+    nvidia.com/gpu: 1
+  requests:
+    cpu: 4000m
+    memory: 16Gi
+```
+
+Then install:
+
+```bash
+helm install production-model arx-aimodel-llamacpp -f values-production.yaml
+```
+
+This setup provides:
+- Persistent model caching (faster restarts)
+- Full Prometheus metrics with metadata labels
+- GPU acceleration with proper resource limits
+- Production-ready health probes
 
 ## License
 
