@@ -1,0 +1,42 @@
+apiVersion: v2
+name: arx-aimodel-llamacpp
+description: A Helm chart for deploying llama.cpp inference server with support for KAI scheduler. llama.cpp is a lightweight, high-performance inference engine for Large Language Models (LLMs), providing efficient CPU and GPU execution with GGUF model format support. This chart deploys llama.cpp as a Kubernetes service for scalable AI inference with optional GPU sharing capabilities.
+type: application
+version: 0.1.0
+appVersion: "b7083"
+keywords:
+  - arx
+  - llama.cpp
+  - llamacpp
+  - ai
+  - ml
+  - llm
+  - inference
+  - serving
+  - gpu
+  - gguf
+home: https://github.com/ardge-labs/arx-helm-charts
+sources:
+  - https://github.com/ardge-labs/arx-helm-charts
+  - https://github.com/ggerganov/llama.cpp
+maintainers:
+  - name: ARDGE Inc.
+    email: support@ardge.com
+    url: https://www.ardge.com/
+icon: https://kubernetes.io/images/wheel.svg
+annotations:
+  category: AI/ML
+  images: |
+    - name: llamacpp-server
+      image: ghcr.io/ggerganov/llama.cpp:server
+      platform: Standard (x86/ARM64 with CPU/CUDA/ROCm support)
+    - name: llamacpp-server-cuda
+      image: ghcr.io/ggml-org/llama.cpp:server-cuda-b7083
+      platform: NVIDIA GPUs (CUDA support) - x86 + NVIDIA GPU
+    - name: llamacpp-dgx-spark
+      image: ghcr.io/ardge-labs/llama-cpp-dgx-spark:server
+      platform: NVIDIA DGX Spark (Grace-Blackwell SOC)
+    - name: llamacpp-server-rocm
+      image: ghcr.io/ggerganov/llama.cpp:server-rocm
+      platform: AMD GPUs (ROCm support)
+  licenses: MIT

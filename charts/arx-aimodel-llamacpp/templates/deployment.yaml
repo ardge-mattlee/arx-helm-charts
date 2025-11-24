@@ -1,0 +1,514 @@
+{{- /* Smart node detection: detect what node types exist in cluster */ -}}
+{{- $hasDgxNodes := false }}
+{{- $hasStandardNodes := false }}
+{{- if .Values.autoImageSelection.enabled }}
+{{- $nodeLabelPrefix := .Values.autoImageSelection.dgxSpark.nodeLabelPrefix }}
+{{- $nodes := lookup "v1" "Node" "" "" }}
+{{- if $nodes }}
+  {{- range $node := $nodes.items }}
+    {{- $gpuProduct := index $node.metadata.labels "nvidia.com/gpu.product" | default "" }}
+    {{- if hasPrefix $nodeLabelPrefix $gpuProduct }}
+      {{- $hasDgxNodes = true }}
+    {{- else }}
+      {{- $hasStandardNodes = true }}
+    {{- end }}
+  {{- end }}
+{{- else }}
+  {{- /* If lookup fails (e.g., insufficient permissions), default to creating both */ -}}
+  {{- $hasDgxNodes = true }}
+  {{- $hasStandardNodes = true }}
+{{- end }}
+{{- end }}
+
+{{- if and .Values.autoImageSelection.enabled .Values.autoImageSelection.dgxSpark.enabled (not .Values.image.tag) $hasDgxNodes }}
+{{- /* Create deployment for DGX Spark nodes */ -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "llamacpp.fullname" . }}-dgx-spark
+  labels:
+    {{- include "llamacpp.labels" . | nindent 4 }}
+    platform: dgx-spark
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "llamacpp.selectorLabels" . | nindent 6 }}
+      platform: dgx-spark
+  template:
+    metadata:
+      annotations:
+        {{- if .Values.kaischeduler }}
+        gpu-memory: {{ .Values.kaischeduler.gpuMemoryMiB | quote }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "llamacpp.selectorLabels" . | nindent 8 }}
+        platform: dgx-spark
+        {{- if .Values.kaischeduler }}
+        kai.scheduler/queue: {{ .Values.kaischeduler.queue }}
+        {{- end }}
+    spec:
+      {{- if .Values.runtimeClassName }}
+      runtimeClassName: {{ .Values.runtimeClassName }}
+      {{- end }}
+      {{- if .Values.kaischeduler }}
+      schedulerName: kai-scheduler
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "llamacpp.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.autoImageSelection.dgxSpark.repository }}:{{ .Values.autoImageSelection.dgxSpark.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.llamacpp.port }}
+              protocol: TCP
+          env:
+            {{- if .Values.llamacpp.hfToken }}
+            - name: HF_TOKEN
+              value: {{ .Values.llamacpp.hfToken | quote }}
+            {{- end }}
+            {{- range .Values.llamacpp.env }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+
+              {{- if not .Values.llamacpp.model }}
+              echo "Error: llamacpp.model must be specified"
+              exit 1
+              {{- else }}
+              # Using -hf flag, llama-server will download the model automatically
+              echo "Starting llama-server with -hf flag for model: {{ .Values.llamacpp.model }}"
+              {{- end }}
+
+              # Build llama-server command
+              LLAMA_ARGS=(
+                "--host" "{{ .Values.llamacpp.host }}"
+                "--port" "{{ .Values.llamacpp.port }}"
+                {{- if gt (.Values.llamacpp.contextSize | int) 0 }}
+                "--ctx-size" "{{ .Values.llamacpp.contextSize }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.batchSize | int) 0 }}
+                "--batch-size" "{{ .Values.llamacpp.batchSize }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.ubatchSize | int) 0 }}
+                "--ubatch-size" "{{ .Values.llamacpp.ubatchSize }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.threads | int) 0 }}
+                "--threads" "{{ .Values.llamacpp.threads }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.threadsHttp | int) 0 }}
+                "--threads-http" "{{ .Values.llamacpp.threadsHttp }}"
+                {{- end }}
+                "--n-gpu-layers" "{{ .Values.llamacpp.gpuLayers }}"
+                {{- if .Values.llamacpp.numa }}
+                "--numa" "distribute"
+                {{- end }}
+                {{- if .Values.llamacpp.flashAttention }}
+                "--flash-attn"
+                {{- end }}
+                {{- if .Values.llamacpp.continuousBatching }}
+                "--cont-batching"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.parallel | int) 0 }}
+                "--parallel" "{{ .Values.llamacpp.parallel }}"
+                {{- end }}
+                {{- if .Values.metrics }}
+                "--metrics"
+                {{- end }}
+                "-hf" {{ .Values.llamacpp.model | quote }}
+                "--alias" {{ .Values.llamacpp.model | quote }}
+                {{- range .Values.llamacpp.additionalArgs }}
+                {{ . | quote }}
+                {{- end }}
+              )
+
+              exec /app/llama-server "${LLAMA_ARGS[@]}"
+          {{- if .Values.slowStart.enabled }}
+          {{- $startupPeriod := 15 }}
+          {{- $startupTimeout := 10 }}
+          {{- $startupInitialDelay := 30 }}
+          {{- $maxStartupSeconds := .Values.slowStart.maxStartupSeconds | int }}
+          {{- $failureThreshold := div (sub $maxStartupSeconds $startupInitialDelay) $startupPeriod | int }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: {{ $startupInitialDelay }}
+            periodSeconds: {{ $startupPeriod }}
+            timeoutSeconds: {{ $startupTimeout }}
+            failureThreshold: {{ $failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 2
+          {{- else }}
+          {{- if .Values.startupProbe.enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ .Values.startupProbe.httpGet.path }}
+              port: {{ .Values.startupProbe.httpGet.port }}
+            initialDelaySeconds: {{ .Values.startupProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.startupProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.startupProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
+          {{- end }}
+          {{- if .Values.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.livenessProbe.httpGet.path }}
+              port: {{ .Values.livenessProbe.httpGet.port }}
+            {{- if not .Values.startupProbe.enabled }}
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds | default 120 }}
+            {{- end }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          {{- end }}
+          {{- if .Values.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.readinessProbe.httpGet.path }}
+              port: {{ .Values.readinessProbe.httpGet.port }}
+            {{- if not .Values.startupProbe.enabled }}
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds | default 60 }}
+            {{- end }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          {{- end }}
+          {{- end }}
+          resources:
+            {{- if .Values.kaischeduler }}
+            {{- if .Values.resources.limits }}
+            limits:
+              {{- if .Values.resources.limits.cpu }}
+              cpu: {{ .Values.resources.limits.cpu }}
+              {{- end }}
+              {{- if .Values.resources.limits.memory }}
+              memory: {{ .Values.resources.limits.memory }}
+              {{- end }}
+            {{- end }}
+            {{- if .Values.resources.requests }}
+            requests:
+              {{- if .Values.resources.requests.cpu }}
+              cpu: {{ .Values.resources.requests.cpu }}
+              {{- end }}
+              {{- if .Values.resources.requests.memory }}
+              memory: {{ .Values.resources.requests.memory }}
+              {{- end }}
+            {{- end }}
+            {{- else }}
+            {{- toYaml .Values.resources | nindent 12 }}
+            {{- end }}
+          {{- if .Values.persistence }}
+          volumeMounts:
+            - name: models
+              mountPath: {{ .Values.persistence.mountPath }}
+          {{- end }}
+      {{- if .Values.persistence }}
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim }}
+      {{- end }}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: {{ .Values.autoImageSelection.dgxSpark.nodeLabelKey }}
+                operator: In
+                values:
+                - NVIDIA-GB10
+                - NVIDIA-GB10-SHARED
+        {{- with .Values.affinity }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+{{- end }}
+{{- /* Create deployment for standard x86 + NVIDIA GPU nodes */ -}}
+{{- if or (not .Values.autoImageSelection.enabled) .Values.image.tag $hasStandardNodes }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  {{- if and .Values.autoImageSelection.enabled .Values.autoImageSelection.dgxSpark.enabled (not .Values.image.tag) }}
+  name: {{ include "llamacpp.fullname" . }}-standard
+  {{- else }}
+  name: {{ include "llamacpp.fullname" . }}
+  {{- end }}
+  labels:
+    {{- include "llamacpp.labels" . | nindent 4 }}
+    {{- if and .Values.autoImageSelection.enabled .Values.autoImageSelection.dgxSpark.enabled (not .Values.image.tag) }}
+    platform: standard
+    {{- end }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "llamacpp.selectorLabels" . | nindent 6 }}
+      {{- if and .Values.autoImageSelection.enabled .Values.autoImageSelection.dgxSpark.enabled (not .Values.image.tag) }}
+      platform: standard
+      {{- end }}
+  template:
+    metadata:
+      annotations:
+        {{- if .Values.kaischeduler }}
+        gpu-memory: {{ .Values.kaischeduler.gpuMemoryMiB | quote }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "llamacpp.selectorLabels" . | nindent 8 }}
+        {{- if and .Values.autoImageSelection.enabled .Values.autoImageSelection.dgxSpark.enabled (not .Values.image.tag) }}
+        platform: standard
+        {{- end }}
+        {{- if .Values.kaischeduler }}
+        kai.scheduler/queue: {{ .Values.kaischeduler.queue }}
+        {{- end }}
+    spec:
+      {{- if .Values.runtimeClassName }}
+      runtimeClassName: {{ .Values.runtimeClassName }}
+      {{- end }}
+      {{- if .Values.kaischeduler }}
+      schedulerName: kai-scheduler
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "llamacpp.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- if .Values.image.tag }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          {{- else if .Values.autoImageSelection.enabled }}
+          image: "{{ .Values.autoImageSelection.defaultRepository }}:{{ .Values.autoImageSelection.defaultTag }}"
+          {{- else }}
+          image: "{{ .Values.image.repository }}:{{ .Chart.AppVersion }}"
+          {{- end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.llamacpp.port }}
+              protocol: TCP
+          env:
+            {{- if .Values.llamacpp.hfToken }}
+            - name: HF_TOKEN
+              value: {{ .Values.llamacpp.hfToken | quote }}
+            {{- end }}
+            {{- range .Values.llamacpp.env }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+
+              {{- if not .Values.llamacpp.model }}
+              echo "Error: llamacpp.model must be specified"
+              exit 1
+              {{- else }}
+              # Using -hf flag, llama-server will download the model automatically
+              echo "Starting llama-server with -hf flag for model: {{ .Values.llamacpp.model }}"
+              {{- end }}
+
+              # Build llama-server command
+              LLAMA_ARGS=(
+                "--host" "{{ .Values.llamacpp.host }}"
+                "--port" "{{ .Values.llamacpp.port }}"
+                {{- if gt (.Values.llamacpp.contextSize | int) 0 }}
+                "--ctx-size" "{{ .Values.llamacpp.contextSize }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.batchSize | int) 0 }}
+                "--batch-size" "{{ .Values.llamacpp.batchSize }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.ubatchSize | int) 0 }}
+                "--ubatch-size" "{{ .Values.llamacpp.ubatchSize }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.threads | int) 0 }}
+                "--threads" "{{ .Values.llamacpp.threads }}"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.threadsHttp | int) 0 }}
+                "--threads-http" "{{ .Values.llamacpp.threadsHttp }}"
+                {{- end }}
+                "--n-gpu-layers" "{{ .Values.llamacpp.gpuLayers }}"
+                {{- if .Values.llamacpp.numa }}
+                "--numa" "distribute"
+                {{- end }}
+                {{- if .Values.llamacpp.flashAttention }}
+                "--flash-attn"
+                {{- end }}
+                {{- if .Values.llamacpp.continuousBatching }}
+                "--cont-batching"
+                {{- end }}
+                {{- if gt (.Values.llamacpp.parallel | int) 0 }}
+                "--parallel" "{{ .Values.llamacpp.parallel }}"
+                {{- end }}
+                {{- if .Values.metrics }}
+                "--metrics"
+                {{- end }}
+                "-hf" {{ .Values.llamacpp.model | quote }}
+                "--alias" {{ .Values.llamacpp.model | quote }}
+                {{- range .Values.llamacpp.additionalArgs }}
+                {{ . | quote }}
+                {{- end }}
+              )
+
+              exec /app/llama-server "${LLAMA_ARGS[@]}"
+          {{- if .Values.slowStart.enabled }}
+          {{- $startupPeriod := 15 }}
+          {{- $startupTimeout := 10 }}
+          {{- $startupInitialDelay := 30 }}
+          {{- $maxStartupSeconds := .Values.slowStart.maxStartupSeconds | int }}
+          {{- $failureThreshold := div (sub $maxStartupSeconds $startupInitialDelay) $startupPeriod | int }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: {{ $startupInitialDelay }}
+            periodSeconds: {{ $startupPeriod }}
+            timeoutSeconds: {{ $startupTimeout }}
+            failureThreshold: {{ $failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 2
+          {{- else }}
+          {{- if .Values.startupProbe.enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ .Values.startupProbe.httpGet.path }}
+              port: {{ .Values.startupProbe.httpGet.port }}
+            initialDelaySeconds: {{ .Values.startupProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.startupProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.startupProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
+          {{- end }}
+          {{- if .Values.livenessProbe.enabled }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.livenessProbe.httpGet.path }}
+              port: {{ .Values.livenessProbe.httpGet.port }}
+            {{- if not .Values.startupProbe.enabled }}
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds | default 120 }}
+            {{- end }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          {{- end }}
+          {{- if .Values.readinessProbe.enabled }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.readinessProbe.httpGet.path }}
+              port: {{ .Values.readinessProbe.httpGet.port }}
+            {{- if not .Values.startupProbe.enabled }}
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds | default 60 }}
+            {{- end }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          {{- end }}
+          {{- end }}
+          resources:
+            {{- if .Values.kaischeduler }}
+            {{- if .Values.resources.limits }}
+            limits:
+              {{- if .Values.resources.limits.cpu }}
+              cpu: {{ .Values.resources.limits.cpu }}
+              {{- end }}
+              {{- if .Values.resources.limits.memory }}
+              memory: {{ .Values.resources.limits.memory }}
+              {{- end }}
+            {{- end }}
+            {{- if .Values.resources.requests }}
+            requests:
+              {{- if .Values.resources.requests.cpu }}
+              cpu: {{ .Values.resources.requests.cpu }}
+              {{- end }}
+              {{- if .Values.resources.requests.memory }}
+              memory: {{ .Values.resources.requests.memory }}
+              {{- end }}
+            {{- end }}
+            {{- else }}
+            {{- toYaml .Values.resources | nindent 12 }}
+            {{- end }}
+          {{- if .Values.persistence }}
+          volumeMounts:
+            - name: models
+              mountPath: {{ .Values.persistence.mountPath }}
+          {{- end }}
+      {{- if .Values.persistence }}
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
