@@ -3,6 +3,7 @@
 {{- $prometheusRuleEnabled := default true $prometheusRule.enabled }}
 {{- if $prometheusRuleEnabled }}
 {{- $shared := default true $prometheusRule.shared }}
+{{- $prometheusRuleAdditionalLabels := $prometheusRule.additionalLabels | default (dict "release" "kube-prometheus-stack") }}
 {{- if $shared }}
 # Shared PrometheusRule for all llama.cpp deployments
 # This rule applies to all instances automatically via metric name matching
@@ -13,9 +14,7 @@ metadata:
   namespace: {{ default "monitoring" $prometheusRule.namespace }}
   labels:
     app: llamacpp
-    {{- with $prometheusRule.additionalLabels }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
+    {{- toYaml $prometheusRuleAdditionalLabels | nindent 4 }}
 spec:
   groups:
     - name: llamacpp-recording-rules
@@ -45,9 +44,7 @@ metadata:
   namespace: {{ default .Release.Namespace $prometheusRule.namespace }}
   labels:
     {{- include "llamacpp.labels" . | nindent 4 }}
-    {{- with $prometheusRule.additionalLabels }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
+    {{- toYaml $prometheusRuleAdditionalLabels | nindent 4 }}
 spec:
   groups:
     - name: {{ include "llamacpp.fullname" . }}-recording-rules

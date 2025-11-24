@@ -1,4 +1,5 @@
 {{- if .Values.metrics }}
+{{- $additionalLabels := .Values.metrics.additionalLabels | default (dict "release" "kube-prometheus-stack") }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -6,9 +7,7 @@ metadata:
   namespace: {{ .Values.metrics.namespace | default .Release.Namespace }}
   labels:
     {{- include "llamacpp.labels" . | nindent 4 }}
-    {{- with .Values.metrics.additionalLabels }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
+    {{- toYaml $additionalLabels | nindent 4 }}
 spec:
   # Select the service for this specific deployment
   selector:

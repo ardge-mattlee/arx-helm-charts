@@ -138,8 +138,18 @@ persistence:
 # Enable metrics by defining metrics section
 metrics:
   interval: 30s
-  # PrometheusRule is enabled by default
-  # Model name is automatically detected from llamacpp.model
+```
+
+**Note:** The chart defaults to `release: kube-prometheus-stack` label for Prometheus Operator discovery. If your Prometheus Operator uses a different release name, override with:
+
+```yaml
+metrics:
+  interval: 30s
+  additionalLabels:
+    release: your-prometheus-release-name
+  prometheusRule:
+    additionalLabels:
+      release: your-prometheus-release-name
 ```
 
 Then install:

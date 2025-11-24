@@ -245,10 +245,9 @@ readinessProbe:
 #   # Model name label to add to metrics (auto-detected from llamacpp.model or release name if not set)
 #   modelName: ""
 #   # Additional labels for ServiceMonitor (needed for Prometheus Operator selector)
-#   # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
 #   # Override if your Prometheus Operator uses a different release name
-#   additionalLabels:
-#     release: kube-prometheus-stack
+#   # additionalLabels:
+#   #   release: kube-prometheus-stack
 #   # Additional relabelings to apply to discovered targets
 #   # These are applied before scraping and can add/modify labels
 #   relabelings: []
@@ -256,20 +255,19 @@ readinessProbe:
 #   # These are applied after scraping and can filter/modify metrics
 #   metricRelabelings: []
 #   # PrometheusRule for recording rules and alerts (enabled by default)
-#   prometheusRule:
-#     enabled: true
-#     # Shared mode: Creates a single PrometheusRule for ALL llama.cpp deployments
-#     # Recommended for environments with multiple chart releases
-#     # When true, uses name "llamacpp-shared-recording-rules" (only first install creates it)
-#     # When false, creates per-release PrometheusRule (may conflict with multiple releases)
-#     shared: true
-#     # Namespace where PrometheusRule should be created
-#     # For shared mode, typically "monitoring"; for per-release, same as chart
-#     namespace: monitoring
-#     # Evaluation interval for rules
-#     interval: 30s
-#     # Additional labels for PrometheusRule (needed for Prometheus Operator selector)
-#     # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
-#     # Override if your Prometheus Operator uses a different release name
-#     additionalLabels:
-#       release: kube-prometheus-stack
+#   # prometheusRule:
+#   #   enabled: true
+#   #   # Shared mode: Creates a single PrometheusRule for ALL llama.cpp deployments
+#   #   # Recommended for environments with multiple chart releases
+#   #   # When true, uses name "llamacpp-shared-recording-rules" (only first install creates it)
+#   #   # When false, creates per-release PrometheusRule (may conflict with multiple releases)
+#   #   shared: true
+#   #   # Namespace where PrometheusRule should be created
+#   #   # For shared mode, typically "monitoring"; for per-release, same as chart
+#   #   namespace: monitoring
+#   #   # Evaluation interval for rules
+#   #   interval: 30s
+#   #   # Additional labels for PrometheusRule (needed for Prometheus Operator selector)
+#   #   # Override if your Prometheus Operator uses a different release name
+#   #   additionalLabels:
+#   #     release: kube-prometheus-stack
