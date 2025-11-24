@@ -11,5 +11,11 @@ spec:
       targetPort: http
       protocol: TCP
       name: http
+    {{- if .Values.llamacpp.metrics }}
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: metrics
+    {{- end }}
   selector:
     {{- include "llamacpp.selectorLabels" . | nindent 4 }}

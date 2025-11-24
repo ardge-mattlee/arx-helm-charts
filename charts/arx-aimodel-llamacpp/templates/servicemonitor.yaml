@@ -1,0 +1,81 @@
+{{- if .Values.metrics.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "llamacpp.fullname" . }}
+  namespace: {{ .Values.metrics.serviceMonitor.namespace | default .Release.Namespace }}
+  labels:
+    {{- include "llamacpp.labels" . | nindent 4 }}
+    {{- with .Values.metrics.serviceMonitor.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  # Select the service for this specific deployment
+  selector:
+    matchLabels:
+      {{- include "llamacpp.selectorLabels" . | nindent 6 }}
+
+  # Which namespaces to discover services in
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+
+  endpoints:
+  - port: metrics
+    interval: {{ .Values.metrics.serviceMonitor.interval | default "30s" }}
+    path: /metrics
+
+    # Add metadata labels to all metrics from this endpoint
+    relabelings:
+      # ARX Platform standard labels
+      - sourceLabels: []
+        targetLabel: platform
+        replacement: {{ .Values.metrics.serviceMonitor.platform | default "arx" }}
+
+      - sourceLabels: []
+        targetLabel: app_category
+        replacement: {{ .Values.metrics.serviceMonitor.appCategory | default "aimodel" }}
+
+      - sourceLabels: []
+        targetLabel: app_type
+        replacement: {{ .Values.metrics.serviceMonitor.appType | default "llamacpp" }}
+
+      # Add model name from values (fallback to release name if not set)
+      - sourceLabels: []
+        targetLabel: model_name
+        replacement: {{ .Values.metrics.serviceMonitor.modelName | default (coalesce .Values.llamacpp.model .Release.Name) }}
+
+      # Add release name
+      - sourceLabels: []
+        targetLabel: release
+        replacement: {{ .Release.Name }}
+
+      # Add namespace
+      - sourceLabels: [__meta_kubernetes_namespace]
+        targetLabel: namespace
+        action: replace
+
+      # Add pod name
+      - sourceLabels: [__meta_kubernetes_pod_name]
+        targetLabel: pod
+        action: replace
+
+      # Add service name
+      - sourceLabels: [__meta_kubernetes_service_name]
+        targetLabel: service
+        action: replace
+
+      # Add node name (useful for tracking which node is serving)
+      - sourceLabels: [__meta_kubernetes_pod_node_name]
+        targetLabel: node
+        action: replace
+
+      {{- with .Values.metrics.serviceMonitor.relabelings }}
+      {{- toYaml . | nindent 6 }}
+      {{- end }}
+
+    {{- with .Values.metrics.serviceMonitor.metricRelabelings }}
+    metricRelabelings:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+{{- end }}

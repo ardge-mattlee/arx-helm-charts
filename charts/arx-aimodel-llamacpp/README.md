@@ -97,6 +97,40 @@ helm install persistent-model arx-aimodel-llamacpp \
   --set persistence.existingClaim="my-model-storage"
 ```
 
+### With Prometheus Monitoring
+
+Create a values file `values-with-monitoring.yaml`:
+
+```yaml
+llamacpp:
+  model: "Qwen/Qwen2.5-3B-Instruct-GGUF"
+  metrics: true  # Enable /metrics endpoint
+
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    # Model name added as label to all metrics
+    modelName: "qwen-3b"
+  # PrometheusRule is enabled by default with shared mode
+```
+
+Then install:
+
+```bash
+helm install monitored-model arx-aimodel-llamacpp -f values-with-monitoring.yaml
+```
+
+**Note:** PrometheusRule is enabled by default in shared mode. It will only create resources when both `llamacpp.metrics=true` and `metrics.serviceMonitor.enabled=true`.
+
+The ServiceMonitor adds ARX platform standard labels to all metrics:
+- `platform`: Platform identifier (default: "arx")
+- `app_category`: Application category (default: "aimodel")
+- `app_type`: Application type (default: "llamacpp")
+- `model_name`: Model identifier
+- `release`: Helm release name
+- `namespace`, `pod`, `service`, `node`: Kubernetes metadata
+
 ## License
 
 MIT

@@ -1,0 +1,57 @@
+{{- if and .Values.metrics.prometheusRule.enabled .Values.metrics.serviceMonitor.enabled }}
+{{- if .Values.metrics.prometheusRule.shared }}
+# Shared PrometheusRule for all llama.cpp deployments
+# This rule applies to all instances automatically via metric name matching
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: llamacpp-shared-recording-rules
+  namespace: {{ .Values.metrics.prometheusRule.namespace | default "monitoring" }}
+  labels:
+    app: llamacpp
+    {{- with .Values.metrics.prometheusRule.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: llamacpp-recording-rules
+      interval: {{ .Values.metrics.prometheusRule.interval | default "30s" }}
+      rules:
+        # E2E request latency: prompt processing + token generation time
+        # Applies to ALL llama.cpp instances automatically
+        - record: llamacpp:e2e_request_latency_seconds
+          expr: |
+            llamacpp:prompt_seconds_total + llamacpp:tokens_predicted_seconds_total
+
+        # Request throughput (requests per second)
+        - record: llamacpp:request_rate
+          expr: |
+            rate(llamacpp:prompt_tokens_total[5m])
+
+        # Average tokens per second (generation speed)
+        - record: llamacpp:token_generation_rate
+          expr: |
+            rate(llamacpp:tokens_predicted_total[5m])
+{{- else }}
+# Per-release PrometheusRule (not recommended for multiple deployments)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "llamacpp.fullname" . }}
+  namespace: {{ .Values.metrics.prometheusRule.namespace | default .Release.Namespace }}
+  labels:
+    {{- include "llamacpp.labels" . | nindent 4 }}
+    {{- with .Values.metrics.prometheusRule.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: {{ include "llamacpp.fullname" . }}-recording-rules
+      interval: {{ .Values.metrics.prometheusRule.interval | default "30s" }}
+      rules:
+        # E2E request latency for this specific instance
+        - record: llamacpp:e2e_request_latency_seconds
+          expr: |
+            llamacpp:prompt_seconds_total{job="{{ include "llamacpp.fullname" . }}"} + llamacpp:tokens_predicted_seconds_total{job="{{ include "llamacpp.fullname" . }}"}
+{{- end }}
+{{- end }}
