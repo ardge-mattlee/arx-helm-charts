@@ -154,6 +154,112 @@ This setup provides:
 - GPU acceleration (enabled by default)
 - Production-ready health probes
 
+## Testing and Verification
+
+After deploying the chart, you can test and verify the deployment using the following commands.
+
+### Port-Forward to Access the Server Locally
+
+Forward the llama.cpp server port to your local machine:
+
+```bash
+kubectl port-forward svc/<release-name>-arx-aimodel-llamacpp 8080:8080
+```
+
+Example for the production setup:
+```bash
+kubectl port-forward svc/production-model-arx-aimodel-llamacpp 8080:8080
+```
+
+### Test the Inference API
+
+Check server health:
+
+```bash
+curl http://localhost:8080/health
+```
+
+Test chat completion API (OpenAI-compatible):
+
+```bash
+curl http://localhost:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are a helpful assistant."
+      },
+      {
+        "role": "user",
+        "content": "Hello! Can you tell me a short joke?"
+      }
+    ],
+    "temperature": 0.7,
+    "max_tokens": 100
+  }'
+```
+
+**Note:** The `model` field is optional for llama.cpp server as it uses the model specified during deployment.
+
+### Verify Metrics Collection
+
+View raw metrics endpoint:
+
+```bash
+curl http://localhost:8080/metrics
+```
+
+If you enabled metrics monitoring, verify Prometheus integration (assuming Prometheus is available at localhost:9090):
+
+```bash
+# Set Prometheus host (optional, defaults to localhost:9090)
+export PROMETHEUS_HOST="${PROMETHEUS_HOST:-localhost:9090}"
+
+# Check if llamacpp targets are being scraped
+curl -s -G "http://$PROMETHEUS_HOST/api/v1/targets" | \
+  jq '.data.activeTargets[] | select(.labels.job | contains("llamacpp")) | {job: .labels.job, health: .health, instance: .labels.instance}'
+
+# List all deployed models
+curl -s -G "http://$PROMETHEUS_HOST/api/v1/query" \
+  --data-urlencode 'query=llamacpp:prompt_tokens_total{app_type="llamacpp"}' | \
+  jq -r '.data.result[].metric.model_name' | sort -u
+
+# Check metrics for a specific model
+curl -s -G "http://$PROMETHEUS_HOST/api/v1/query" \
+  --data-urlencode 'query=llamacpp:prompt_tokens_total{model_name="Qwen/Qwen3-0.6B-GGUF"}' | \
+  jq '.data.result[0] | {model: .metric.model_name, tokens: .value[1]}'
+
+# Query all ARX AI model metrics
+curl -s -G "http://$PROMETHEUS_HOST/api/v1/query" \
+  --data-urlencode 'query={platform="arx",app_category="aimodel",app_type="llamacpp"}' | \
+  jq -r '.data.result[] | .metric.__name__' | sort -u
+
+# Check active requests across all llamacpp instances
+curl -s -G "http://$PROMETHEUS_HOST/api/v1/query" \
+  --data-urlencode 'query=llamacpp:requests_processing{app_type="llamacpp"}' | \
+  jq -r '.data.result[] | "Model: \(.metric.model_name), Active: \(.value[1])"'
+
+# Calculate token generation rate over 5 minutes
+curl -s -G "http://$PROMETHEUS_HOST/api/v1/query" \
+  --data-urlencode 'query=sum(rate(llamacpp:tokens_predicted_total{app_category="aimodel"}[5m])) by (model_name)' | \
+  jq -r '.data.result[] | "Model: \(.metric.model_name), Rate: \(.value[1]) tokens/s"'
+```
+
+**Metric Label Schema:**
+
+All metrics include these standard labels for easy querying:
+- `platform`: Platform identifier (default: "arx")
+- `app_category`: Application category (default: "aimodel")
+- `app_type`: Inference engine type (default: "llamacpp")
+- `model_name`: Deployed model identifier (auto-detected from llamacpp.model)
+- `release`: Helm release name
+- `namespace`, `pod`, `service`, `node`: Kubernetes metadata
+
+You can also verify in the Prometheus web UI at http://localhost:9090:
+- **Status → Targets**: Check if the ServiceMonitor target is listed and healthy
+- **Graph**: Query `llamacpp:prompt_tokens_total{app_type="llamacpp"}` to see all deployed models
+
 ## License
 
 MIT
