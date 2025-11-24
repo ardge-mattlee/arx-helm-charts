@@ -1,21 +1,25 @@
-{{- if and .Values.metrics .Values.metrics.prometheusRule.enabled }}
-{{- if .Values.metrics.prometheusRule.shared }}
+{{- if .Values.metrics }}
+{{- $prometheusRule := .Values.metrics.prometheusRule | default dict }}
+{{- $prometheusRuleEnabled := default true $prometheusRule.enabled }}
+{{- if $prometheusRuleEnabled }}
+{{- $shared := default true $prometheusRule.shared }}
+{{- if $shared }}
 # Shared PrometheusRule for all llama.cpp deployments
 # This rule applies to all instances automatically via metric name matching
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
   name: llamacpp-shared-recording-rules
-  namespace: {{ .Values.metrics.prometheusRule.namespace | default "monitoring" }}
+  namespace: {{ default "monitoring" $prometheusRule.namespace }}
   labels:
     app: llamacpp
-    {{- with .Values.metrics.prometheusRule.additionalLabels }}
+    {{- with $prometheusRule.additionalLabels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
   groups:
     - name: llamacpp-recording-rules
-      interval: {{ .Values.metrics.prometheusRule.interval | default "30s" }}
+      interval: {{ default "30s" $prometheusRule.interval }}
       rules:
         # E2E request latency: prompt processing + token generation time
         # Applies to ALL llama.cpp instances automatically
@@ -38,20 +42,21 @@ apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
   name: {{ include "llamacpp.fullname" . }}
-  namespace: {{ .Values.metrics.prometheusRule.namespace | default .Release.Namespace }}
+  namespace: {{ default .Release.Namespace $prometheusRule.namespace }}
   labels:
     {{- include "llamacpp.labels" . | nindent 4 }}
-    {{- with .Values.metrics.prometheusRule.additionalLabels }}
+    {{- with $prometheusRule.additionalLabels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
   groups:
     - name: {{ include "llamacpp.fullname" . }}-recording-rules
-      interval: {{ .Values.metrics.prometheusRule.interval | default "30s" }}
+      interval: {{ default "30s" $prometheusRule.interval }}
       rules:
         # E2E request latency for this specific instance
         - record: llamacpp:e2e_request_latency_seconds
           expr: |
             llamacpp:prompt_seconds_total{job="{{ include "llamacpp.fullname" . }}"} + llamacpp:tokens_predicted_seconds_total{job="{{ include "llamacpp.fullname" . }}"}
+{{- end }}
 {{- end }}
 {{- end }}

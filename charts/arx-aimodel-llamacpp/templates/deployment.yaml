@@ -2,11 +2,12 @@
 {{- $hasDgxNodes := false }}
 {{- $hasStandardNodes := false }}
 {{- if .Values.autoImageSelection.enabled }}
+{{- $nodeLabelPrefix := .Values.autoImageSelection.dgxSpark.nodeLabelPrefix }}
 {{- $nodes := lookup "v1" "Node" "" "" }}
 {{- if $nodes }}
   {{- range $node := $nodes.items }}
     {{- $gpuProduct := index $node.metadata.labels "nvidia.com/gpu.product" | default "" }}
-    {{- if hasPrefix .Values.autoImageSelection.dgxSpark.nodeLabelPrefix $gpuProduct }}
+    {{- if hasPrefix $nodeLabelPrefix $gpuProduct }}
       {{- $hasDgxNodes = true }}
     {{- else }}
       {{- $hasStandardNodes = true }}
@@ -118,14 +119,6 @@ spec:
                 "--threads-http" "{{ .Values.llamacpp.threadsHttp }}"
                 {{- end }}
                 "--n-gpu-layers" "{{ .Values.llamacpp.gpuLayers }}"
-                {{- if .Values.llamacpp.mlock }}
-                "--mlock"
-                {{- end }}
-                {{- if .Values.llamacpp.mmap }}
-                "--mmap"
-                {{- else }}
-                "--no-mmap"
-                {{- end }}
                 {{- if .Values.llamacpp.numa }}
                 "--numa" "distribute"
                 {{- end }}
@@ -385,14 +378,6 @@ spec:
                 "--threads-http" "{{ .Values.llamacpp.threadsHttp }}"
                 {{- end }}
                 "--n-gpu-layers" "{{ .Values.llamacpp.gpuLayers }}"
-                {{- if .Values.llamacpp.mlock }}
-                "--mlock"
-                {{- end }}
-                {{- if .Values.llamacpp.mmap }}
-                "--mmap"
-                {{- else }}
-                "--no-mmap"
-                {{- end }}
                 {{- if .Values.llamacpp.numa }}
                 "--numa" "distribute"
                 {{- end }}
