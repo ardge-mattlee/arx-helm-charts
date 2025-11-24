@@ -53,6 +53,8 @@ The chart supports automatic image selection for heterogeneous clusters:
 - **DGX Spark nodes** (NVIDIA Grace-Blackwell): Uses `ghcr.io/ardge-labs/llama-cpp-dgx-spark:server`
 - **Standard x86 + NVIDIA GPU nodes**: Uses `ghcr.io/ggml-org/llama.cpp:server-cuda-b7083`
 
+**Note:** The image tag is pinned to `server-cuda-b7083` because later versions output metrics in an incorrect format. This is the latest known working version with proper Prometheus metrics support.
+
 To manually override the image, set `image.tag`:
 
 ```bash
