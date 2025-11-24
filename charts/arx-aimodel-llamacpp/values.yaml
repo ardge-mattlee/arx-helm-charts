@@ -223,3 +223,14 @@ readinessProbe:
   periodSeconds: 10
   timeoutSeconds: 5
   failureThreshold: 3
+
+# Persistent volume for model storage
+# When enabled with existingClaim, mounts an existing PVC
+# When disabled, models are stored in ephemeral storage
+persistence:
+  enabled: false
+  # Use an existing PVC instead of creating a new one
+  existingClaim: ""
+  # Mount path inside the container
+  # Default: /root/.cache/llama.cpp (for -hf flag auto-download)
+  mountPath: /root/.cache/llama.cpp

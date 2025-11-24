@@ -46,6 +46,9 @@ helm install my-llamacpp arx-aimodel-llamacpp \
 | `image.tag` | Image tag (empty for auto-selection) | `""` |
 | `autoImageSelection.enabled` | Enable automatic image selection | `true` |
 | `runtimeClassName` | Runtime class for GPU workloads | `""` |
+| `persistence.enabled` | Enable persistent storage | `false` |
+| `persistence.existingClaim` | Existing PVC name | `""` |
+| `persistence.mountPath` | Mount path for model storage | `/root/.cache/llama.cpp` |
 | `kaischeduler.queue` | KAI scheduler queue name | `""` |
 | `kaischeduler.gpuMemoryMiB` | GPU memory allocation in MiB | `""` |
 
@@ -81,6 +84,17 @@ helm install shared-model arx-aimodel-llamacpp \
   --set llamacpp.model="Qwen/Qwen2.5-3B-Instruct-GGUF" \
   --set kaischeduler.queue="default" \
   --set kaischeduler.gpuMemoryMiB=8000
+```
+
+### With Persistent Storage
+
+Use an existing PVC to persist downloaded models across pod restarts:
+
+```bash
+helm install persistent-model arx-aimodel-llamacpp \
+  --set llamacpp.model="Qwen/Qwen2.5-7B-Instruct-GGUF" \
+  --set persistence.enabled=true \
+  --set persistence.existingClaim="my-model-storage"
 ```
 
 ## License
