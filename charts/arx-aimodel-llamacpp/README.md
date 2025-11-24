@@ -10,8 +10,9 @@ llama.cpp is a lightweight, high-performance inference engine for Large Language
 
 - Kubernetes 1.19+
 - Helm 3.0+
-- (Optional) NVIDIA GPU with proper drivers and nvidia-runtime
+- NVIDIA GPU with proper drivers and nvidia-runtime
 - (Optional) KAI scheduler for GPU sharing
+- (Optional) Prometheus Operator for metrics monitoring
 
 ## Installation
 
@@ -22,15 +23,6 @@ Install with a specific model from HuggingFace:
 ```bash
 helm install my-llamacpp arx-aimodel-llamacpp \
   --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF"
-```
-
-### With GPU Support
-
-```bash
-helm install my-llamacpp arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF" \
-  --set runtimeClassName="nvidia" \
-  --set resources.limits."nvidia\.com/gpu"=1
 ```
 
 ## Configuration
@@ -45,10 +37,12 @@ helm install my-llamacpp arx-aimodel-llamacpp \
 | `llamacpp.contextSize` | Context size in tokens | `8192` |
 | `image.tag` | Image tag (empty for auto-selection) | `""` |
 | `autoImageSelection.enabled` | Enable automatic image selection | `true` |
-| `runtimeClassName` | Runtime class for GPU workloads | `""` |
-| `persistence.enabled` | Enable persistent storage | `false` |
-| `persistence.existingClaim` | Existing PVC name | `""` |
+| `runtimeClassName` | Runtime class for GPU workloads | `"nvidia"` |
+| `persistence` | Persistent storage config (presence enables it) | `{}` |
+| `persistence.existingClaim` | Existing PVC name | Required when persistence defined |
 | `persistence.mountPath` | Mount path for model storage | `/root/.cache/llama.cpp` |
+| `metrics` | Metrics config (presence enables metrics & ServiceMonitor) | `{}` |
+| `metrics.interval` | Scrape interval | `30s` |
 | `kaischeduler.queue` | KAI scheduler queue name | `""` |
 | `kaischeduler.gpuMemoryMiB` | GPU memory allocation in MiB | `""` |
 
@@ -69,19 +63,18 @@ helm install my-llamacpp arx-aimodel-llamacpp \
 
 ## Examples
 
-### Small Model with GPU
+### Small Model Deployment
 
 ```bash
 helm install qwen-small arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF" \
-  --set runtimeClassName="nvidia"
+  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF"
 ```
 
 ### With KAI Scheduler for GPU Sharing
 
 ```bash
 helm install shared-model arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen2.5-3B-Instruct-GGUF" \
+  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF" \
   --set kaischeduler.queue="default" \
   --set kaischeduler.gpuMemoryMiB=8000
 ```
@@ -92,8 +85,7 @@ Use an existing PVC to persist downloaded models across pod restarts:
 
 ```bash
 helm install persistent-model arx-aimodel-llamacpp \
-  --set llamacpp.model="Qwen/Qwen2.5-7B-Instruct-GGUF" \
-  --set persistence.enabled=true \
+  --set llamacpp.model="Qwen/Qwen3-0.6B-GGUF" \
   --set persistence.existingClaim="my-model-storage"
 ```
 
@@ -103,16 +95,14 @@ Create a values file `values-with-monitoring.yaml`:
 
 ```yaml
 llamacpp:
-  model: "Qwen/Qwen2.5-3B-Instruct-GGUF"
-  metrics: true  # Enable /metrics endpoint
+  model: "Qwen/Qwen3-0.6B-GGUF"
 
+# Enable metrics by defining metrics section
+# This automatically enables /metrics endpoint and ServiceMonitor
 metrics:
-  serviceMonitor:
-    enabled: true
-    interval: 30s
-    # Model name added as label to all metrics
-    modelName: "qwen-3b"
-  # PrometheusRule is enabled by default with shared mode
+  interval: 30s
+  # PrometheusRule is enabled by default in shared mode
+  # Model name is automatically detected from llamacpp.model
 ```
 
 Then install:
@@ -121,7 +111,7 @@ Then install:
 helm install monitored-model arx-aimodel-llamacpp -f values-with-monitoring.yaml
 ```
 
-**Note:** PrometheusRule is enabled by default in shared mode. It will only create resources when both `llamacpp.metrics=true` and `metrics.serviceMonitor.enabled=true`.
+**Note:** Simply defining the `metrics:` section enables both the /metrics endpoint and ServiceMonitor creation. PrometheusRule is enabled by default in shared mode.
 
 The ServiceMonitor adds ARX platform standard labels to all metrics:
 - `platform`: Platform identifier (default: "arx")
@@ -137,33 +127,17 @@ Create a values file `values-production.yaml` that combines persistent storage a
 
 ```yaml
 llamacpp:
-  model: "Qwen/Qwen2.5-7B-Instruct-GGUF"
-  metrics: true  # Enable /metrics endpoint
-  gpuLayers: -1
-  contextSize: 8192
+  model: "Qwen/Qwen3-0.6B-GGUF"
 
-# Persist downloaded models
+# Enable persistence by defining persistence section
 persistence:
-  enabled: true
   existingClaim: "llama-models-pvc"
-  mountPath: /root/.cache/llama.cpp
 
-# Enable Prometheus monitoring
+# Enable metrics by defining metrics section
 metrics:
-  serviceMonitor:
-    enabled: true
-    interval: 30s
-    modelName: "qwen-7b"
+  interval: 30s
   # PrometheusRule is enabled by default
-
-# GPU configuration
-runtimeClassName: "nvidia"
-resources:
-  limits:
-    nvidia.com/gpu: 1
-  requests:
-    cpu: 4000m
-    memory: 16Gi
+  # Model name is automatically detected from llamacpp.model
 ```
 
 Then install:
@@ -175,7 +149,7 @@ helm install production-model arx-aimodel-llamacpp -f values-production.yaml
 This setup provides:
 - Persistent model caching (faster restarts)
 - Full Prometheus metrics with metadata labels
-- GPU acceleration with proper resource limits
+- GPU acceleration (enabled by default)
 - Production-ready health probes
 
 ## License

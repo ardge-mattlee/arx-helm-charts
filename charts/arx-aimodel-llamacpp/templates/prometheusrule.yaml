@@ -1,4 +1,4 @@
-{{- if and .Values.metrics.prometheusRule.enabled .Values.metrics.serviceMonitor.enabled }}
+{{- if and .Values.metrics .Values.metrics.prometheusRule.enabled }}
 {{- if .Values.metrics.prometheusRule.shared }}
 # Shared PrometheusRule for all llama.cpp deployments
 # This rule applies to all instances automatically via metric name matching

@@ -138,7 +138,7 @@ spec:
                 {{- if gt (.Values.llamacpp.parallel | int) 0 }}
                 "--parallel" "{{ .Values.llamacpp.parallel }}"
                 {{- end }}
-                {{- if .Values.llamacpp.metrics }}
+                {{- if .Values.metrics }}
                 "--metrics"
                 {{- end }}
                 "-hf" {{ .Values.llamacpp.model | quote }}
@@ -236,12 +236,12 @@ spec:
             {{- else }}
             {{- toYaml .Values.resources | nindent 12 }}
             {{- end }}
-          {{- if .Values.persistence.enabled }}
+          {{- if .Values.persistence }}
           volumeMounts:
             - name: models
               mountPath: {{ .Values.persistence.mountPath }}
           {{- end }}
-      {{- if .Values.persistence.enabled }}
+      {{- if .Values.persistence }}
       volumes:
         - name: models
           persistentVolumeClaim:
@@ -405,7 +405,7 @@ spec:
                 {{- if gt (.Values.llamacpp.parallel | int) 0 }}
                 "--parallel" "{{ .Values.llamacpp.parallel }}"
                 {{- end }}
-                {{- if .Values.llamacpp.metrics }}
+                {{- if .Values.metrics }}
                 "--metrics"
                 {{- end }}
                 "-hf" {{ .Values.llamacpp.model | quote }}
@@ -503,12 +503,12 @@ spec:
             {{- else }}
             {{- toYaml .Values.resources | nindent 12 }}
             {{- end }}
-          {{- if .Values.persistence.enabled }}
+          {{- if .Values.persistence }}
           volumeMounts:
             - name: models
               mountPath: {{ .Values.persistence.mountPath }}
           {{- end }}
-      {{- if .Values.persistence.enabled }}
+      {{- if .Values.persistence }}
       volumes:
         - name: models
           persistentVolumeClaim:

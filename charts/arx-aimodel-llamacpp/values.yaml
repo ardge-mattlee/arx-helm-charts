@@ -56,8 +56,8 @@ podSecurityContext: {}
 securityContext: {}
 
 # Runtime class for GPU workloads (nvidia for CUDA)
-# Omit or set to empty string for CPU-only deployments
-runtimeClassName: ""
+# Default assumes NVIDIA GPU deployment
+runtimeClassName: "nvidia"
 
 service:
   type: ClusterIP
@@ -80,17 +80,14 @@ ingress:
   #    hosts:
   #      - llamacpp.local
 
-resources: {}
-  # We recommend not specifying default resources and leaving this as a conscious
-  # choice for the user based on their model size and requirements.
-  # If you want to specify resources, uncomment and adjust the following:
-  # limits:
-  #   cpu: 8000m
-  #   memory: 32Gi
-  #   nvidia.com/gpu: "1"
-  # requests:
-  #   cpu: 4000m
-  #   memory: 16Gi
+resources:
+  # Default resource allocation for NVIDIA GPU deployment
+  limits:
+    nvidia.com/gpu: "1"
+    memory: 16Gi
+  requests:
+    cpu: 4000m
+    memory: 8Gi
 
 autoscaling:
   enabled: false
@@ -169,11 +166,6 @@ llamacpp:
   # Number of parallel sequences to decode (default: 1)
   parallel: 4
 
-  # Metrics and monitoring
-  # Enable metrics endpoint (/metrics)
-  # Note: Set to true when using Prometheus monitoring
-  metrics: false
-
   # Additional llama-server arguments
   additionalArgs: []
     # - "--rope-scaling"
@@ -226,62 +218,58 @@ readinessProbe:
   failureThreshold: 3
 
 # Persistent volume for model storage
-# When enabled with existingClaim, mounts an existing PVC
-# When disabled, models are stored in ephemeral storage
-persistence:
-  enabled: false
-  # Use an existing PVC instead of creating a new one
-  existingClaim: ""
-  # Mount path inside the container
-  # Default: /root/.cache/llama.cpp (for -hf flag auto-download)
-  mountPath: /root/.cache/llama.cpp
+# To enable persistence, uncomment this section and specify existingClaim
+# When omitted, models are stored in ephemeral storage
+# persistence:
+#   # Use an existing PVC
+#   existingClaim: "my-models-pvc"
+#   # Mount path inside the container
+#   # Default: /root/.cache/llama.cpp (for -hf flag auto-download)
+#   mountPath: /root/.cache/llama.cpp
 
 # Prometheus metrics configuration
-metrics:
-  # ServiceMonitor configuration for Prometheus Operator
-  # Creates a per-deployment ServiceMonitor that adds metadata labels to metrics
-  serviceMonitor:
-    enabled: false
-    # Namespace where ServiceMonitor should be created (default: same as release)
-    namespace: ""
-    # Scrape interval
-    interval: 30s
-    # ARX Platform standard labels (for multi-app metric organization)
-    # Platform identifier (default: "arx")
-    platform: "arx"
-    # Application category (default: "aimodel" for AI model serving)
-    appCategory: "aimodel"
-    # Application type/engine (default: "llamacpp")
-    appType: "llamacpp"
-    # Model name label to add to metrics (auto-detected from llamacpp.model or release name if not set)
-    modelName: ""
-    # Additional labels for ServiceMonitor (needed for Prometheus Operator selector)
-    # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
-    # Override if your Prometheus Operator uses a different release name
-    additionalLabels:
-      release: kube-prometheus-stack
-    # Additional relabelings to apply to discovered targets
-    # These are applied before scraping and can add/modify labels
-    relabelings: []
-    # Metric relabelings to apply to scraped metrics
-    # These are applied after scraping and can filter/modify metrics
-    metricRelabelings: []
-
-  # PrometheusRule for recording rules and alerts
-  prometheusRule:
-    enabled: true
-    # Shared mode: Creates a single PrometheusRule for ALL llama.cpp deployments
-    # Recommended for environments with multiple chart releases
-    # When true, uses name "llamacpp-shared-recording-rules" (only first install creates it)
-    # When false, creates per-release PrometheusRule (may conflict with multiple releases)
-    shared: true
-    # Namespace where PrometheusRule should be created
-    # For shared mode, typically "monitoring"; for per-release, same as chart
-    namespace: monitoring
-    # Evaluation interval for rules
-    interval: 30s
-    # Additional labels for PrometheusRule (needed for Prometheus Operator selector)
-    # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
-    # Override if your Prometheus Operator uses a different release name
-    additionalLabels:
-      release: kube-prometheus-stack
+# To enable metrics, uncomment this section
+# When defined, automatically enables /metrics endpoint and ServiceMonitor
+# metrics:
+#   # Namespace where ServiceMonitor should be created (default: same as release)
+#   namespace: ""
+#   # Scrape interval
+#   interval: 30s
+#   # ARX Platform standard labels (for multi-app metric organization)
+#   # Platform identifier (default: "arx")
+#   platform: "arx"
+#   # Application category (default: "aimodel" for AI model serving)
+#   appCategory: "aimodel"
+#   # Application type/engine (default: "llamacpp")
+#   appType: "llamacpp"
+#   # Model name label to add to metrics (auto-detected from llamacpp.model or release name if not set)
+#   modelName: ""
+#   # Additional labels for ServiceMonitor (needed for Prometheus Operator selector)
+#   # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
+#   # Override if your Prometheus Operator uses a different release name
+#   additionalLabels:
+#     release: kube-prometheus-stack
+#   # Additional relabelings to apply to discovered targets
+#   # These are applied before scraping and can add/modify labels
+#   relabelings: []
+#   # Metric relabelings to apply to scraped metrics
+#   # These are applied after scraping and can filter/modify metrics
+#   metricRelabelings: []
+#   # PrometheusRule for recording rules and alerts (enabled by default)
+#   prometheusRule:
+#     enabled: true
+#     # Shared mode: Creates a single PrometheusRule for ALL llama.cpp deployments
+#     # Recommended for environments with multiple chart releases
+#     # When true, uses name "llamacpp-shared-recording-rules" (only first install creates it)
+#     # When false, creates per-release PrometheusRule (may conflict with multiple releases)
+#     shared: true
+#     # Namespace where PrometheusRule should be created
+#     # For shared mode, typically "monitoring"; for per-release, same as chart
+#     namespace: monitoring
+#     # Evaluation interval for rules
+#     interval: 30s
+#     # Additional labels for PrometheusRule (needed for Prometheus Operator selector)
+#     # Default: release: kube-prometheus-stack (standard kube-prometheus-stack release name)
+#     # Override if your Prometheus Operator uses a different release name
+#     additionalLabels:
+#       release: kube-prometheus-stack
