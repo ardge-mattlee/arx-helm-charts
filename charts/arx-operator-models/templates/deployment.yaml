@@ -51,11 +51,26 @@ spec:
           capabilities:
             drop:
             - ALL
-          readOnlyRootFilesystem: true
+        {{- if .Values.persistence.enabled }}
+        volumeMounts:
+        - name: model-storage
+          mountPath: /models
+        {{- else }}
         volumeMounts: []
+        {{- end }}
       securityContext:
         runAsNonRoot: true
+        {{- if .Values.persistence.enabled }}
+        fsGroup: 65532  # Kubernetes will set this GID on mounted volumes
+        {{- end }}
         seccompProfile:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 10
+      {{- if .Values.persistence.enabled }}
+      volumes:
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: model-registry
+      {{- else }}
       volumes: []
+      {{- end }}

@@ -1,0 +1,57 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "arx-operator-models.fullname" . }}-job
+  namespace: arx-aimodels
+  labels:
+    {{- include "arx-operator-models.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "arx-operator-models.fullname" . }}-job-role
+  labels:
+    {{- include "arx-operator-models.labels" . | nindent 4 }}
+rules:
+# Allow Job to update ModelSource status
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - arx.ardge.com
+  resources:
+  - modelsources/status
+  verbs:
+  - get
+  - patch
+  - update
+# Allow Job to update PVC annotations
+- apiGroups:
+  - ""
+  resources:
+  - persistentvolumeclaims
+  verbs:
+  - get
+  - patch
+  - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "arx-operator-models.fullname" . }}-job-rolebinding
+  labels:
+    {{- include "arx-operator-models.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "arx-operator-models.fullname" . }}-job-role
+subjects:
+- kind: ServiceAccount
+  name: {{ include "arx-operator-models.fullname" . }}-job
+  namespace: arx-aimodels

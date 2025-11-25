@@ -1,7 +1,3 @@
-# Default values for arx-operator-models
-# This is a YAML-formatted file.
-# Declare variables to be passed into your templates.
-
 controller:
   # Number of controller replicas
   replicas: 1
@@ -22,3 +18,8 @@ controller:
 service:
   type: ClusterIP
   port: 8443
+
+persistence:
+  enabled: true
+  size: 200Gi
+  storageClass: arx-shared-rwx
