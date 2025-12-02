@@ -99,6 +99,11 @@ rules:
     resources: ["serviceaccounts"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 
+  # ARX custom resources (for AI Model management)
+  - apiGroups: ["arx.ardge.com"]
+    resources: ["modelsources"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete", "deletecollection"]
+
 ---
 # ClusterRoleBinding to bind the ClusterRole to ServiceAccount
 apiVersion: rbac.authorization.k8s.io/v1
