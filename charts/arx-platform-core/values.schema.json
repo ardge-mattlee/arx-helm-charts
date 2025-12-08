@@ -76,6 +76,23 @@
         }
       },
       "required": ["image"]
+    },
+    "tls": {
+      "type": "object",
+      "description": "TLS configuration",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable TLS certificate generation",
+          "default": false
+        },
+        "caIssuer": {
+          "type": "string",
+          "description": "CA issuer name for certificate generation",
+          "default": "ca-issuer"
+        }
+      },
+      "required": ["enabled", "caIssuer"]
     }
   },
   "required": ["platformCore"]
