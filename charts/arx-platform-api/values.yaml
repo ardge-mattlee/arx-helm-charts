@@ -30,3 +30,10 @@ platformApi:
   storage:
     size: 1Gi
     storageClassName: ""
+
+# TLS configuration
+tls:
+  # Enable TLS certificate generation
+  enabled: false
+  # CA issuer name for certificate generation
+  caIssuer: ca-issuer

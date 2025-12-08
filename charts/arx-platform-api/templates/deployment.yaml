@@ -133,6 +133,10 @@ spec:
           volumeMounts:
             - name: storage-volume
               mountPath: /app/storage
+            {{- if .Values.tls.enabled }}
+            - name: client-cert
+              mountPath: /tls/certs
+            {{- end }}
           
           # 工作目錄
           workingDir: /app
@@ -154,6 +158,11 @@ spec:
         - name: storage-volume
           persistentVolumeClaim:
             claimName: {{ include "arx-platform-api.fullname" . }}-storage
+        {{- if .Values.tls.enabled }}
+        - name: client-cert
+          secret:
+            secretName: {{ include "arx-platform-api.fullname" . }}-client
+        {{- end }}
 
       # 重啟策略
       restartPolicy: Always
