@@ -135,7 +135,7 @@ spec:
               mountPath: /app/storage
             {{- if .Values.mtls.clientEnabled }}
             - name: client-cert
-              mountPath: /tls/certs
+              mountPath: /etc/arx-api/certs
             {{- end }}
           
           # 工作目錄
