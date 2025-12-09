@@ -17,6 +17,9 @@ spec:
       - name: {{ .Chart.Name }}
         image: "{{ .Values.platformCore.image.repository }}:{{ .Values.platformCore.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.platformCore.image.pullPolicy }}
+        env:
+        - name: ARX_TLS_ENABLED
+          value: {{ .Values.mtls.serverEnabled | quote }}
         ports:
         - name: http
           containerPort: 50000
