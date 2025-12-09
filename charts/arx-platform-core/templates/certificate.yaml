@@ -1,4 +1,4 @@
-{{- if .Values.tls.enabled }}
+{{- if .Values.mtls.serverEnabled }}
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -34,6 +34,6 @@ spec:
     - server auth
 
   issuerRef:
-    name: {{ .Values.tls.caIssuer }}
+    name: {{ .Values.mtls.caIssuer }}
     kind: Issuer
 {{- end }}

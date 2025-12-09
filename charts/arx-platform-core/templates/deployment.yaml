@@ -26,7 +26,7 @@ spec:
           mountPath: /var/run/arx
         - name: arx-data
           mountPath: /var/lib/arx
-        {{- if .Values.tls.enabled }}
+        {{- if .Values.mtls.serverEnabled }}
         - name: server-cert
           mountPath: /etc/arx-core/certs/server
         {{- end }}
@@ -56,7 +56,7 @@ spec:
       - name: arx-data
         persistentVolumeClaim:
           claimName: {{ include "arx-platform-core.fullname" . }}-data
-      {{- if .Values.tls.enabled }}
+      {{- if .Values.mtls.serverEnabled }}
       - name: server-cert
         secret:
           secretName: {{ include "arx-platform-core.fullname" . }}-server

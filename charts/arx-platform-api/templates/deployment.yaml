@@ -133,7 +133,7 @@ spec:
           volumeMounts:
             - name: storage-volume
               mountPath: /app/storage
-            {{- if .Values.tls.enabled }}
+            {{- if .Values.mtls.clientEnabled }}
             - name: client-cert
               mountPath: /tls/certs
             {{- end }}
@@ -158,7 +158,7 @@ spec:
         - name: storage-volume
           persistentVolumeClaim:
             claimName: {{ include "arx-platform-api.fullname" . }}-storage
-        {{- if .Values.tls.enabled }}
+        {{- if .Values.mtls.clientEnabled }}
         - name: client-cert
           secret:
             secretName: {{ include "arx-platform-api.fullname" . }}-client

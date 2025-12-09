@@ -120,11 +120,11 @@
       },
       "required": ["replicas", "image", "service", "storage"]
     },
-    "tls": {
+    "mtls": {
       "type": "object",
       "description": "TLS configuration",
       "properties": {
-        "enabled": {
+        "clientEnabled": {
           "type": "boolean",
           "description": "Enable TLS certificate generation",
           "default": false
@@ -135,7 +135,7 @@
           "default": "ca-issuer"
         }
       },
-      "required": ["enabled", "caIssuer"]
+      "required": ["clientEnabled", "caIssuer"]
     }
   },
   "required": ["platformApi"]

@@ -77,11 +77,11 @@
       },
       "required": ["image"]
     },
-    "tls": {
+    "mtls": {
       "type": "object",
       "description": "TLS configuration",
       "properties": {
-        "enabled": {
+        "serverEnabled": {
           "type": "boolean",
           "description": "Enable TLS certificate generation",
           "default": false
@@ -92,7 +92,7 @@
           "default": "ca-issuer"
         }
       },
-      "required": ["enabled", "caIssuer"]
+      "required": ["serverEnabled", "caIssuer"]
     }
   },
   "required": ["platformCore"]

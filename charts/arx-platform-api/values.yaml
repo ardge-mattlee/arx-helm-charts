@@ -32,8 +32,8 @@ platformApi:
     storageClassName: ""
 
 # TLS configuration
-tls:
+mtls:
   # Enable TLS certificate generation
-  enabled: false
+  clientEnabled: false
   # CA issuer name for certificate generation
   caIssuer: ca-issuer

@@ -19,8 +19,8 @@ platformCore:
       memory: 128Mi
 
 # TLS configuration
-tls:
+mtls:
   # Enable TLS certificate generation
-  enabled: false
+  serverEnabled: false
   # CA issuer name for certificate generation
   caIssuer: ca-issuer
