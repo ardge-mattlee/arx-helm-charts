@@ -81,13 +81,26 @@ ingress:
   #      - llamacpp.local
 
 resources:
-  # Default resource allocation for NVIDIA GPU deployment
+  # Resource allocation for GPU-accelerated inference
+  #
+  # CPU: Mainly used for HTTP serving and batch coordination (GPU handles inference)
+  #   - Small models/light load: 500m (0.5 core) is sufficient
+  #   - Medium load: 1000m (1 core)
+  #   - High concurrent requests: 2000m (2 cores)
+  #
+  # Memory: Should match actual model size + overhead
+  #   - Small models (< 7B): 4-8Gi
+  #   - Medium models (7B-13B): 8-16Gi
+  #   - Large models (13B-70B): 16-32Gi
+  #   - Set requests = limits for Guaranteed QoS (prevents OOM kills)
+  #
+  # GPU: Automatically handles all inference computation
   limits:
     nvidia.com/gpu: "1"
-    memory: 16Gi
-  requests:
-    cpu: 4000m
     memory: 8Gi
+  requests:
+    cpu: 500m           # Low CPU needed when GPU handles inference
+    memory: 8Gi         # Match limits for Guaranteed QoS
 
 autoscaling:
   enabled: false
