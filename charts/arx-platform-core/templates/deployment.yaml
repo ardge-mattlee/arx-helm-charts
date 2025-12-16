@@ -17,6 +17,9 @@ spec:
       - name: {{ .Chart.Name }}
         image: "{{ .Values.platformCore.image.repository }}:{{ .Values.platformCore.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.platformCore.image.pullPolicy }}
+        env:
+        - name: ARX_TLS_ENABLED
+          value: {{ .Values.mtls.serverEnabled | quote }}
         ports:
         - name: http
           containerPort: 50000
@@ -26,6 +29,10 @@ spec:
           mountPath: /var/run/arx
         - name: arx-data
           mountPath: /var/lib/arx
+        {{- if .Values.mtls.serverEnabled }}
+        - name: server-cert
+          mountPath: /etc/arx-core/certs/server
+        {{- end }}
         livenessProbe:
           httpGet:
             path: /healthz
@@ -52,3 +59,8 @@ spec:
       - name: arx-data
         persistentVolumeClaim:
           claimName: {{ include "arx-platform-core.fullname" . }}-data
+      {{- if .Values.mtls.serverEnabled }}
+      - name: server-cert
+        secret:
+          secretName: {{ include "arx-platform-core.fullname" . }}-server
+      {{- end }}

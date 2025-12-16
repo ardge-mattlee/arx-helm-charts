@@ -1,0 +1,29 @@
+{{- if .Values.mtls.clientEnabled }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "arx-platform-api.fullname" . }}-client
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-platform-api.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "arx-platform-api.fullname" . }}-client
+
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+
+  commonName: {{ include "arx-platform-api.fullname" . }}-client
+  subject:
+    organizations:
+      - ARDGE Inc.
+
+  usages:
+    - digital signature
+    - client auth
+
+  issuerRef:
+    name: {{ .Values.mtls.caIssuer }}
+    kind: Issuer
+{{- end }}

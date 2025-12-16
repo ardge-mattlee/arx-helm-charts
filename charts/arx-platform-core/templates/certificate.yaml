@@ -1,0 +1,36 @@
+{{- if .Values.mtls.serverEnabled }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ include "arx-platform-core.fullname" . }}-server
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "arx-platform-core.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "arx-platform-core.fullname" . }}-server
+
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+
+  commonName: {{ include "arx-platform-core.fullname" . }}-server
+  subject:
+    organizations:
+      - ARDGE Inc.
+
+  dnsNames:
+    - {{ include "arx-platform-core.fullname" . }}
+    - {{ include "arx-platform-core.fullname" . }}.{{ .Release.Namespace }}
+    - {{ include "arx-platform-core.fullname" . }}.{{ .Release.Namespace }}.svc
+    - {{ include "arx-platform-core.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local
+    - localhost
+
+  usages:
+    - digital signature
+    - server auth
+
+  issuerRef:
+    name: {{ .Values.mtls.caIssuer }}
+    kind: Issuer
+{{- end }}

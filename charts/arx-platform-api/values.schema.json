@@ -119,6 +119,23 @@
         }
       },
       "required": ["replicas", "image", "service", "storage"]
+    },
+    "mtls": {
+      "type": "object",
+      "description": "TLS configuration",
+      "properties": {
+        "clientEnabled": {
+          "type": "boolean",
+          "description": "Enable TLS certificate generation",
+          "default": false
+        },
+        "caIssuer": {
+          "type": "string",
+          "description": "CA issuer name for certificate generation",
+          "default": "ca-issuer"
+        }
+      },
+      "required": ["clientEnabled", "caIssuer"]
     }
   },
   "required": ["platformApi"]

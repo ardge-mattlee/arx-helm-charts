@@ -17,3 +17,10 @@ platformCore:
     requests:
       cpu: 100m
       memory: 128Mi
+
+# TLS configuration
+mtls:
+  # Enable TLS certificate generation
+  serverEnabled: false
+  # CA issuer name for certificate generation
+  caIssuer: ca-issuer
