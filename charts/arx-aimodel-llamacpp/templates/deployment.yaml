@@ -94,10 +94,23 @@ spec:
               {{- if not .Values.llamacpp.model }}
               echo "Error: llamacpp.model must be specified"
               exit 1
-              {{- else }}
-              # Using -hf flag, llama-server will download the model automatically
-              echo "Starting llama-server with -hf flag for model: {{ .Values.llamacpp.model }}"
               {{- end }}
+
+              # Detect model format: local file path or HuggingFace repo
+              MODEL_VALUE="{{ .Values.llamacpp.model }}"
+
+              # Simple detection: check if it ends with .gguf (case-insensitive)
+              # - Local file path: always has file extension (e.g., "path/to/model.gguf")
+              # - HuggingFace repo: never has file extension (e.g., "org/repo" or "org/repo:quant")
+              if [[ "${MODEL_VALUE,,}" =~ \.gguf$ ]]; then
+                # Local file path detected
+                echo "Starting llama-server with -m flag for local file: $MODEL_VALUE"
+                MODEL_FLAG="-m"
+              else
+                # HuggingFace repo format detected
+                echo "Starting llama-server with -hf flag for HuggingFace repo: $MODEL_VALUE"
+                MODEL_FLAG="-hf"
+              fi
 
               # Build llama-server command
               LLAMA_ARGS=(
@@ -134,7 +147,7 @@ spec:
                 {{- if .Values.metrics }}
                 "--metrics"
                 {{- end }}
-                "-hf" {{ .Values.llamacpp.model | quote }}
+                "$MODEL_FLAG" {{ .Values.llamacpp.model | quote }}
                 "--alias" {{ .Values.llamacpp.model | quote }}
                 {{- range .Values.llamacpp.additionalArgs }}
                 {{ . | quote }}
@@ -353,10 +366,23 @@ spec:
               {{- if not .Values.llamacpp.model }}
               echo "Error: llamacpp.model must be specified"
               exit 1
-              {{- else }}
-              # Using -hf flag, llama-server will download the model automatically
-              echo "Starting llama-server with -hf flag for model: {{ .Values.llamacpp.model }}"
               {{- end }}
+
+              # Detect model format: local file path or HuggingFace repo
+              MODEL_VALUE="{{ .Values.llamacpp.model }}"
+
+              # Simple detection: check if it ends with .gguf (case-insensitive)
+              # - Local file path: always has file extension (e.g., "path/to/model.gguf")
+              # - HuggingFace repo: never has file extension (e.g., "org/repo" or "org/repo:quant")
+              if [[ "${MODEL_VALUE,,}" =~ \.gguf$ ]]; then
+                # Local file path detected
+                echo "Starting llama-server with -m flag for local file: $MODEL_VALUE"
+                MODEL_FLAG="-m"
+              else
+                # HuggingFace repo format detected
+                echo "Starting llama-server with -hf flag for HuggingFace repo: $MODEL_VALUE"
+                MODEL_FLAG="-hf"
+              fi
 
               # Build llama-server command
               LLAMA_ARGS=(
@@ -393,7 +419,7 @@ spec:
                 {{- if .Values.metrics }}
                 "--metrics"
                 {{- end }}
-                "-hf" {{ .Values.llamacpp.model | quote }}
+                "$MODEL_FLAG" {{ .Values.llamacpp.model | quote }}
                 "--alias" {{ .Values.llamacpp.model | quote }}
                 {{- range .Values.llamacpp.additionalArgs }}
                 {{ . | quote }}

@@ -2,7 +2,7 @@ apiVersion: v2
 name: arx-aimodel-llamacpp
 description: A Helm chart for deploying llama.cpp inference server with support for KAI scheduler. llama.cpp is a lightweight, high-performance inference engine for Large Language Models (LLMs), providing efficient CPU and GPU execution with GGUF model format support. This chart deploys llama.cpp as a Kubernetes service for scalable AI inference with optional GPU sharing capabilities.
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "b7083"
 keywords:
   - arx
