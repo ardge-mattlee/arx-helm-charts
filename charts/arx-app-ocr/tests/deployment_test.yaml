@@ -1,0 +1,153 @@
+suite: deployment tests
+templates:
+  - arcor-deployment.yaml
+tests:
+  - it: should be a Deployment
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: should have replicas=1
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+
+  - it: should use configured image
+    set:
+      postgres.auth.password: testpass
+      image.repository: my-registry/arcor
+      image.tag: "1.2.3"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: "my-registry/arcor:1.2.3"
+
+  - it: should default image tag to Chart.AppVersion
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: ":.+$"
+
+  - it: should have DAC_READ_SEARCH capability
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].securityContext.capabilities.add
+          content: DAC_READ_SEARCH
+
+  - it: should have liveness probe on /api/v1/health
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /api/v1/health
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.port
+          value: http
+
+  - it: should have readiness probe on /api/v1/health
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /api/v1/health
+
+  - it: should mount machine-id as hostPath
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: machine-id
+            hostPath:
+              path: /etc/machine-id
+              type: File
+
+  - it: should mount product-uuid as hostPath
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: product-uuid
+            hostPath:
+              path: /sys/class/dmi/id/product_uuid
+              type: File
+
+  - it: should mount storage PVC
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: storage
+            mountPath: /app/storage
+
+  - it: should mount licenses PVC
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: licenses
+            mountPath: /app/licenses
+
+  - it: should have wait-for-postgres initContainer
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-postgres
+
+  - it: should set database host env to postgres service name
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ARCOR_DATABASE_HOST
+            value: RELEASE-NAME-postgres
+
+  - it: should set AI layout parsing URL from values
+    set:
+      postgres.auth.password: testpass
+      config.ai.layoutParsingUrl: "http://custom-layout:8080/layout-parsing"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ARCOR_AI_LAYOUT_PARSING_URL
+            value: "http://custom-layout:8080/layout-parsing"
+
+  - it: should set resource limits from benchmark-derived defaults
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.cpu
+          value: 8000m
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 512Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 500m
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 300Mi

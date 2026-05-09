@@ -1,0 +1,19 @@
+apiVersion: v2
+name: arx-app-ocr
+description: Arcor — intelligent document processing platform with VLM-OCR and format conversion gateway
+type: application
+version: 0.2.1
+appVersion: "0.1.0"
+home: https://github.com/ardge-mattlee/arx-helm-charts
+sources:
+  - https://github.com/ardge-mattlee/arx-helm-charts
+keywords:
+  - ocr
+  - document-processing
+  - vlm
+  - ai
+annotations:
+  org.opencontainers.image.source: https://github.com/ardge-mattlee/arx-helm-charts
+maintainers:
+  - name: ARDGE Inc.
+    email: support@ardge.com

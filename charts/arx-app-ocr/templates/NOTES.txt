@@ -1,0 +1,11 @@
+Arcor OCR Application has been deployed.
+
+  Release name: {{ .Release.Name }}
+  Namespace:    {{ .Release.Namespace }}
+
+To verify the pod is running:
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+
+To check the health endpoint:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "arcor.fullname" . }}-arcor 8000:8000
+  curl http://localhost:8000/api/v1/health

@@ -1,0 +1,45 @@
+suite: pvc tests
+values:
+  - ci-values.yaml
+
+tests:
+  - it: storage PVC should use longhorn by default
+    template: arcor-storage-pvc.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: PersistentVolumeClaim
+      - equal:
+          path: spec.storageClassName
+          value: longhorn
+      - equal:
+          path: spec.resources.requests.storage
+          value: 10Gi
+      - equal:
+          path: spec.accessModes[0]
+          value: ReadWriteOnce
+
+  - it: storage PVC size can be overridden
+    template: arcor-storage-pvc.yaml
+    set:
+      postgres.auth.password: testpass
+      storage.size: 50Gi
+    asserts:
+      - equal:
+          path: spec.resources.requests.storage
+          value: 50Gi
+
+  - it: licenses PVC should use longhorn by default
+    template: arcor-licenses-pvc.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: PersistentVolumeClaim
+      - equal:
+          path: spec.storageClassName
+          value: longhorn
+      - equal:
+          path: spec.resources.requests.storage
+          value: 1Gi

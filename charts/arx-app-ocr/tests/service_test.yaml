@@ -1,0 +1,45 @@
+suite: service tests
+values:
+  - ci-values.yaml
+
+tests:
+  - it: arcor service should be ClusterIP
+    template: arcor-service.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 8000
+      - equal:
+          path: spec.ports[0].name
+          value: http
+
+  - it: arcor service type can be overridden
+    template: arcor-service.yaml
+    set:
+      postgres.auth.password: testpass
+      service.type: NodePort
+    asserts:
+      - equal:
+          path: spec.type
+          value: NodePort
+
+  - it: postgres service should be headless ClusterIP
+    template: postgres-service.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.clusterIP
+          value: None
+      - equal:
+          path: spec.ports[0].port
+          value: 5432

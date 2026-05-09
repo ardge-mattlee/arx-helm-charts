@@ -1,0 +1,148 @@
+suite: qwen35 tests
+values:
+  - ci-values.yaml
+
+tests:
+  - it: deployment should be a Deployment
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: deployment should use configured image
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: "registry.ardge.xyz/ardge-labs/llama-cpp-dgx-spark:server"
+
+  - it: deployment should request GPU resource in both requests and limits
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits["nvidia.com/gpu"]
+          value: "1"
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests["nvidia.com/gpu"]
+          value: "1"
+
+  - it: deployment should pass model path as arg
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      qwen35.model.filename: Qwen3.5-35B-A3B-Q5_K_M.gguf
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: /models/Qwen3.5-35B-A3B-Q5_K_M.gguf
+
+  - it: deployment should pass mmproj path as arg
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      qwen35.model.mmproj: mmproj-BF16.gguf
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: /models/mmproj-BF16.gguf
+
+  - it: deployment should mount dedicated qwen35-model PVC
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: RELEASE-NAME-qwen35-model
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /models
+      - isNull:
+          path: spec.template.spec.containers[0].volumeMounts[0].readOnly
+
+  - it: deployment should have download-model initContainer with both model files
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      qwen35.model.hfRepo: org/repo
+      qwen35.model.filename: Qwen3.5-35B-A3B-Q5_K_M.gguf
+      qwen35.model.mmproj: mmproj-BF16.gguf
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: download-model
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content:
+            name: model
+            mountPath: /models
+
+  - it: deployment should expose metrics and set alias from filename
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      qwen35.model.filename: Qwen3.5-35B-A3B-Q5_K_M.gguf
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --metrics
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "Qwen3.5-35B-A3B-Q5_K_M"
+
+  - it: deployment should have liveness and readiness probes on /health
+    template: qwen35-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /health
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /health
+
+  - it: service should be ClusterIP on port 8080
+    template: qwen35-service.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 8080
+
+  - it: arcor deployment should auto-construct VLM URL pointing to qwen35 service
+    template: arcor-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      config.ai.vlmUrl: ""
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ARCOR_AI_VLM_URL
+            value: "http://RELEASE-NAME-qwen35:8080/v1/chat/completions"
+
+  - it: arcor deployment should auto-derive VLM model name from GGUF filename
+    template: arcor-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      config.ai.vlmModel: ""
+      qwen35.model.filename: Qwen3.5-35B-A3B-Q5_K_M.gguf
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ARCOR_AI_VLM_MODEL
+            value: "Qwen3.5-35B-A3B-Q5_K_M"

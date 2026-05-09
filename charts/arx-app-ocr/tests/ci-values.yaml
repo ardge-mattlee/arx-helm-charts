@@ -1,0 +1,9 @@
+# Default values for helm unit tests — provides required secrets so individual
+# test cases don't need to repeat them unless testing secret-specific behavior.
+postgres:
+  auth:
+    password: testpass
+secret:
+  encryptionKey: "ci-test-enc-key"
+  jwtSecretKey: "ci-test-jwt-key"
+  mcpApiKeys: "ci-test-mcp-key"

@@ -1,0 +1,18 @@
+{{- if .Values.qwen35.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "arcor.fullname" . }}-qwen35-model
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+  annotations:
+    # Preserve GGUF model files across helm uninstall / upgrade cycles.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.qwen35.modelStorage.storageClassName | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.qwen35.modelStorage.size | quote }}
+{{- end }}

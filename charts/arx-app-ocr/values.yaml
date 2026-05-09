@@ -1,0 +1,208 @@
+global:
+  imagePullSecrets: []
+
+networkPolicy:
+  enabled: true
+
+image:
+  repository: registry.ardge.me/ardge-labs/arx-app-ocr
+  tag: "dev"
+  pullPolicy: Always
+
+service:
+  type: ClusterIP
+  port: 8000
+  # nodePort: set to a port in 30000-32767 when type is NodePort (e.g. 31000).
+  # Leave unset (0) for ClusterIP.
+  nodePort: 0
+
+# Benchmark reference (655 pages, 10 concurrent files, PR #708):
+#   arcor  — CPU: avg 4.49%, burst up to 952% (~9.5 cores); mem p99 389 MiB, max 413 MiB
+#   CPU limit is set to 8000m to protect co-tenant workloads while allowing most burst headroom.
+#   Tune limits.cpu per machine: lower on shared nodes, raise/remove on dedicated OCR servers.
+resources:
+  requests:
+    cpu: 500m
+    memory: 300Mi
+  limits:
+    cpu: 8000m
+    memory: 512Mi
+
+# Non-sensitive configuration
+config:
+  ai:
+    # layoutParsingUrl: auto-constructed from ppdoclayoutv3 service in same release when empty.
+    # Override if ppdoclayoutv3 is deployed externally.
+    layoutParsingUrl: ""
+    # vlmUrl: auto-constructed from qwen35 service in same release when empty.
+    # Override if qwen35 is deployed externally (e.g. via AI Core).
+    vlmUrl: ""
+    # vlmModel: defaults to the llama.cpp GGUF model filename (without extension).
+    # Override if using a different VLM backend or model name.
+    vlmModel: ""
+    # formatGatewayUrl: auto-constructed from docling-serve in same release when empty.
+    # Override if using an external docling-serve instance.
+    formatGatewayUrl: ""
+    layoutParsingMaxConcurrency: 20
+    vlmMaxConcurrency: 20
+  job:
+    maxConcurrency: 10
+    fileConcurrency: 10
+  license:
+    keygenEnvironment: "sandbox"
+
+# Sensitive values — required, set via --set or a values secret file. No defaults.
+secret:
+  encryptionKey: ""
+  jwtSecretKey: ""
+  mcpApiKeys: ""
+  license:
+    keygenAccountId: ""
+    keygenProductId: ""
+    keygenPublicKey: ""
+
+# PVC for uploaded PDFs
+storage:
+  size: 10Gi
+  storageClassName: "longhorn"
+
+# PVC for license files
+licenses:
+  size: 1Gi
+  storageClassName: "longhorn"
+
+postgres:
+  # Benchmark: max 50 MiB RAM, max CPU 7.35% — actual footprint is very light.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  storage:
+    size: 10Gi
+    storageClassName: "longhorn"
+  auth:
+    username: arcor_user
+    # password is required — set via --set postgres.auth.password=<value>
+    password: ""
+    database: arcor_db
+
+# Docling-Serve — format gateway for DOCX/XLSX table conversion.
+# GPU-accelerated; single worker only (multiple workers cause async 404 bug).
+docling:
+  image:
+    repository: registry.ardge.me/ardge-labs/arx-app-ocr/docling-serve
+    tag: "dev"
+    pullPolicy: IfNotPresent
+  config:
+    device: "cuda"
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+      nvidia.com/gpu: "1"
+
+ppdoclayoutv3:
+  image:
+    repository: registry.ardge.me/ardge-labs/arx-app-ocr/ppdoclayout-v3
+    tag: "dev"
+    pullPolicy: Always
+  # vlmHealthUrl: auto-constructed from paddleocr-vl service in same release when empty.
+  # Override if using an external VLM.
+  vlmHealthUrl: ""
+  # vlmBaseUrl: auto-constructed from paddleocr-vl service in same release when empty.
+  # Override if ppdoclayoutv3 connects to an external VLM endpoint.
+  vlmBaseUrl: ""
+  config:
+    pipelineDevice: "gpu:0"
+    ocrConcurrency: "10"
+    encodeWorkers: "16"
+    jpegQuality: "80"
+    encodeLayoutVis: "1"
+  # Benchmark: CPU avg 41.89%, max 232%; RAM p50 4.32 GiB, max 4.68 GiB; VRAM 1,285 MiB
+  resources:
+    requests:
+      cpu: 500m
+      memory: 4Gi
+    limits:
+      cpu: 4000m
+      memory: 6Gi
+      nvidia.com/gpu: "1"
+
+# Qwen3.5 VLM server — llama.cpp GGUF (Q5_K_M), replaces vLLM to reduce GPU memory.
+# Benchmark (round 5, 2026-03-25): GPU 27 GB vs vLLM 68 GB (-60%); OCR speed 1.77s/p (vs 1.68 idle).
+# Model files are downloaded at pod startup via initContainer into the model-registry PVC.
+# Set enabled: false when an external Qwen3.5 endpoint is provided via config.ai.vlmUrl
+# (e.g. ARX OS AI Core or another shared deployment).
+qwen35:
+  enabled: true
+  image:
+    repository: registry.ardge.xyz/ardge-labs/llama-cpp-dgx-spark
+    tag: server
+    pullPolicy: IfNotPresent
+  model:
+    hfRepo: unsloth/Qwen3.5-35B-A3B-GGUF
+    filename: Qwen3.5-35B-A3B-Q5_K_M.gguf
+    mmproj: mmproj-BF16.gguf
+  args:
+    ctxSize: 65536
+    batchSize: 2048
+    ubatchSize: 512
+    nGpuLayers: -1
+    parallel: 2
+  # PVC for GGUF model files. Annotated with helm.sh/resource-policy: keep.
+  modelStorage:
+    size: 50Gi
+    storageClassName: "longhorn"
+  # Benchmark: system RAM max 7.24 GiB; VRAM 27,196 MiB (Q5_K_M)
+  resources:
+    requests:
+      cpu: 500m
+      memory: 6Gi
+      nvidia.com/gpu: "1"
+    limits:
+      cpu: 4000m
+      memory: 12Gi
+      nvidia.com/gpu: "1"
+
+# PaddleOCR-VL-1.5 vision model server — vLLM, for page-level OCR correction.
+# Benchmark: system RAM max 4.96 GiB; VRAM 11,055 MiB
+# PaddleOCR-VL-1.5 (0.9B) — switched from vLLM to llama.cpp GGUF for lighter VRAM footprint.
+# GGUF source: PaddlePaddle/PaddleOCR-VL-1.5-GGUF. Downloaded at pod startup via initContainer.
+# Set enabled: false when an external PaddleOCR-VL endpoint is provided via ppdoclayoutv3.vlmBaseUrl.
+paddleocrVl:
+  enabled: true
+  image:
+    repository: registry.ardge.xyz/ardge-labs/llama-cpp-dgx-spark
+    tag: server
+    pullPolicy: IfNotPresent
+  model:
+    hfRepo: PaddlePaddle/PaddleOCR-VL-1.5-GGUF
+    filename: PaddleOCR-VL-1.5.gguf
+    mmproj: PaddleOCR-VL-1.5-mmproj.gguf
+  args:
+    ctxSize: 8192
+    batchSize: 512
+    ubatchSize: 256
+    nGpuLayers: -1
+    parallel: 4
+  # PVC for GGUF model files. Annotated with helm.sh/resource-policy: keep.
+  modelStorage:
+    size: 10Gi
+    storageClassName: "longhorn"
+  # vLLM benchmark (pre-GGUF): system RAM max 4.96 GiB; VRAM 11,055 MiB — expect GGUF to be lower
+  # OOMKilled at 8Gi under concurrent load (2026-05-06); raised to 12Gi for headroom.
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 4Gi
+      nvidia.com/gpu: "1"
+    limits:
+      cpu: 4000m
+      memory: 12Gi
+      nvidia.com/gpu: "1"

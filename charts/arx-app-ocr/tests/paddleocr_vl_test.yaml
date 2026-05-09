@@ -1,0 +1,112 @@
+suite: paddleocr-vl tests
+values:
+  - ci-values.yaml
+
+tests:
+  - it: deployment should be a Deployment
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: Deployment
+
+  - it: deployment should use llama.cpp image
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: "registry.ardge.xyz/ardge-labs/llama-cpp-dgx-spark:server"
+
+  - it: deployment should request GPU in both requests and limits
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits["nvidia.com/gpu"]
+          value: "1"
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests["nvidia.com/gpu"]
+          value: "1"
+
+  - it: deployment should pass model and mmproj paths as args
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      paddleocrVl.model.filename: PaddleOCR-VL-1.5.gguf
+      paddleocrVl.model.mmproj: PaddleOCR-VL-1.5-mmproj.gguf
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: /models/PaddleOCR-VL-1.5.gguf
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: /models/PaddleOCR-VL-1.5-mmproj.gguf
+
+  - it: deployment should mount dedicated paddleocr-vl-model PVC
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: RELEASE-NAME-paddleocr-vl-model
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /models
+
+  - it: deployment should have download-model initContainer with both model files
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      paddleocrVl.model.filename: PaddleOCR-VL-1.5.gguf
+      paddleocrVl.model.mmproj: PaddleOCR-VL-1.5-mmproj.gguf
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: download-model
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content:
+            name: model
+            mountPath: /models
+
+  - it: deployment should expose metrics and set alias from filename
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+      paddleocrVl.model.filename: PaddleOCR-VL-1.5.gguf
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --metrics
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "PaddleOCR-VL-1.5"
+
+  - it: deployment should have liveness and readiness probes
+    template: paddleocr-vl-deployment.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  - it: service should be ClusterIP on port 8080
+    template: paddleocr-vl-service.yaml
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].port
+          value: 8080

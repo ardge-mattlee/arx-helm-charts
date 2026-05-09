@@ -1,0 +1,18 @@
+{{- if .Values.paddleocrVl.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "arcor.fullname" . }}-paddleocr-vl-model
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+  annotations:
+    # Preserve GGUF model files across helm uninstall / upgrade cycles.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.paddleocrVl.modelStorage.storageClassName | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.paddleocrVl.modelStorage.size | quote }}
+{{- end }}

@@ -1,0 +1,131 @@
+{{- if .Values.networkPolicy.enabled }}
+# Allow inbound traffic to arcor from within the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "arcor.fullname" . }}-arcor
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: arcor
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: 8000
+  egress:
+    # arcor → postgres
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "arcor.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: postgres
+      ports:
+        - port: 5432
+    # arcor → ppdoclayoutv3
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "arcor.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: ppdoclayoutv3
+      ports:
+        - port: 8080
+    # arcor → qwen35 (VLM)
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "arcor.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: qwen35
+      ports:
+        - port: 8080
+    # DNS resolution
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# Allow ppdoclayoutv3 → paddleocr-vl for layout correction.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "arcor.fullname" . }}-ppdoclayoutv3
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ppdoclayoutv3
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "arcor.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: arcor
+      ports:
+        - port: 8080
+  egress:
+    # ppdoclayoutv3 → paddleocr-vl
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "arcor.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: paddleocr-vl
+      ports:
+        - port: 8080
+    # DNS resolution
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# Allow model download egress for qwen35 and paddleocr-vl initContainers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "arcor.fullname" . }}-model-servers
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "arcor.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: arcor
+      ports:
+        - port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "arcor.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: ppdoclayoutv3
+      ports:
+        - port: 8080
+  egress:
+    # Hugging Face model download (HTTPS)
+    - ports:
+        - port: 443
+          protocol: TCP
+    # DNS resolution
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+{{- end }}

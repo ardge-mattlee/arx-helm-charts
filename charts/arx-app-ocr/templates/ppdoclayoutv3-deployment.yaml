@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arcor.fullname" . }}-ppdoclayoutv3
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ppdoclayoutv3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ppdoclayoutv3
+  template:
+    metadata:
+      labels:
+        {{- include "arcor.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ppdoclayoutv3
+    spec:
+      {{- include "arcor.imagePullSecrets" . | nindent 6 }}
+      initContainers:
+        # Wait for the VLM server before starting layout parsing pipeline.
+        - name: wait-for-vlm
+          image: alpine:3.21
+          command:
+            - /bin/sh
+            - -c
+            - |
+              {{- $url := .Values.ppdoclayoutv3.vlmHealthUrl }}
+              {{- if not $url }}
+              {{- $url = printf "http://%s-paddleocr-vl:8080/health" (include "arcor.fullname" .) }}
+              {{- end }}
+              until wget -qO- {{ $url }} > /dev/null 2>&1; do
+                echo "waiting for VLM server..."; sleep 5;
+              done
+      containers:
+        - name: ppdoclayoutv3
+          image: "{{ .Values.ppdoclayoutv3.image.repository }}:{{ .Values.ppdoclayoutv3.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.ppdoclayoutv3.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: PIPELINE_DEVICE
+              value: {{ .Values.ppdoclayoutv3.config.pipelineDevice | quote }}
+            - name: OCR_CONCURRENCY
+              value: {{ .Values.ppdoclayoutv3.config.ocrConcurrency | quote }}
+            - name: ENCODE_WORKERS
+              value: {{ .Values.ppdoclayoutv3.config.encodeWorkers | quote }}
+            - name: JPEG_QUALITY
+              value: {{ .Values.ppdoclayoutv3.config.jpegQuality | quote }}
+            - name: ENCODE_LAYOUT_VIS
+              value: {{ .Values.ppdoclayoutv3.config.encodeLayoutVis | quote }}
+            - name: VLM_BASE_URL
+              {{- if .Values.ppdoclayoutv3.vlmBaseUrl }}
+              value: {{ .Values.ppdoclayoutv3.vlmBaseUrl | quote }}
+              {{- else }}
+              value: {{ printf "http://%s-paddleocr-vl:8080/v1" (include "arcor.fullname" .) | quote }}
+              {{- end }}
+          resources:
+            {{- toYaml .Values.ppdoclayoutv3.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 5

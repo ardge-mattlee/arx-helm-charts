@@ -1,0 +1,111 @@
+{{- if .Values.paddleocrVl.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arcor.fullname" . }}-paddleocr-vl
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: paddleocr-vl
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: paddleocr-vl
+  template:
+    metadata:
+      labels:
+        {{- include "arcor.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: paddleocr-vl
+    spec:
+      {{- include "arcor.imagePullSecrets" . | nindent 6 }}
+      initContainers:
+        - name: download-model
+          image: alpine:3.21
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              apk add --no-cache wget ca-certificates
+              HF_BASE="https://huggingface.co/{{ .Values.paddleocrVl.model.hfRepo }}/resolve/main"
+              if [ ! -f "/models/{{ .Values.paddleocrVl.model.filename }}" ]; then
+                echo "Downloading {{ .Values.paddleocrVl.model.filename }}..."
+                wget -c -O "/models/{{ .Values.paddleocrVl.model.filename }}" \
+                  "${HF_BASE}/{{ .Values.paddleocrVl.model.filename }}"
+              fi
+              if [ ! -f "/models/{{ .Values.paddleocrVl.model.mmproj }}" ]; then
+                echo "Downloading {{ .Values.paddleocrVl.model.mmproj }}..."
+                wget -c -O "/models/{{ .Values.paddleocrVl.model.mmproj }}" \
+                  "${HF_BASE}/{{ .Values.paddleocrVl.model.mmproj }}"
+              fi
+              echo "Model files ready."
+          resources:
+            requests:
+              cpu: 200m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: model
+              mountPath: /models
+      containers:
+        - name: paddleocr-vl
+          image: "{{ .Values.paddleocrVl.image.repository }}:{{ .Values.paddleocrVl.image.tag }}"
+          imagePullPolicy: {{ .Values.paddleocrVl.image.pullPolicy }}
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8080"
+            - -m
+            - /models/{{ .Values.paddleocrVl.model.filename }}
+            - --mmproj
+            - /models/{{ .Values.paddleocrVl.model.mmproj }}
+            - --ctx-size
+            - {{ .Values.paddleocrVl.args.ctxSize | quote }}
+            - --batch-size
+            - {{ .Values.paddleocrVl.args.batchSize | quote }}
+            - --ubatch-size
+            - {{ .Values.paddleocrVl.args.ubatchSize | quote }}
+            - --n-gpu-layers
+            - {{ .Values.paddleocrVl.args.nGpuLayers | quote }}
+            - --cont-batching
+            - --parallel
+            - {{ .Values.paddleocrVl.args.parallel | quote }}
+            - --metrics
+            - --alias
+            - {{ trimSuffix ".gguf" .Values.paddleocrVl.model.filename | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.paddleocrVl.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 120
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 10
+          volumeMounts:
+            - name: model
+              mountPath: /models
+      volumes:
+        - name: model
+          persistentVolumeClaim:
+            claimName: {{ include "arcor.fullname" . }}-paddleocr-vl-model
+{{- end }}

@@ -1,0 +1,139 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arcor.fullname" . }}-arcor
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: arcor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: arcor
+  template:
+    metadata:
+      labels:
+        {{- include "arcor.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: arcor
+    spec:
+      {{- include "arcor.imagePullSecrets" . | nindent 6 }}
+      initContainers:
+        - name: wait-for-postgres
+          image: alpine:3.21
+          command:
+            - /bin/sh
+            - -c
+            - |
+              until nc -z {{ include "arcor.fullname" . }}-postgres 5432; do
+                echo "waiting for postgres..."; sleep 2;
+              done
+      containers:
+        - name: arcor
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            # Database
+            - name: ARCOR_DATABASE_HOST
+              value: {{ include "arcor.fullname" . }}-postgres
+            - name: ARCOR_DATABASE_PORT
+              value: "5432"
+            - name: ARCOR_DATABASE_USER
+              value: {{ .Values.postgres.auth.username | quote }}
+            - name: ARCOR_DATABASE_NAME
+              value: {{ .Values.postgres.auth.database | quote }}
+            # AI endpoints
+            - name: ARCOR_AI_LAYOUT_PARSING_URL
+              {{- if .Values.config.ai.layoutParsingUrl }}
+              value: {{ .Values.config.ai.layoutParsingUrl | quote }}
+              {{- else }}
+              value: {{ printf "http://%s-ppdoclayoutv3:8080/layout-parsing" (include "arcor.fullname" .) | quote }}
+              {{- end }}
+            - name: ARCOR_AI_VLM_URL
+              {{- if .Values.config.ai.vlmUrl }}
+              value: {{ .Values.config.ai.vlmUrl | quote }}
+              {{- else }}
+              value: {{ printf "http://%s-qwen35:8080/v1/chat/completions" (include "arcor.fullname" .) | quote }}
+              {{- end }}
+            - name: ARCOR_AI_VLM_MODEL
+              {{- if .Values.config.ai.vlmModel }}
+              value: {{ .Values.config.ai.vlmModel | quote }}
+              {{- else }}
+              value: {{ .Values.qwen35.model.filename | trimSuffix ".gguf" | quote }}
+              {{- end }}
+            - name: ARCOR_AI_FORMAT_GATEWAY_URL
+              {{- if .Values.config.ai.formatGatewayUrl }}
+              value: {{ .Values.config.ai.formatGatewayUrl | quote }}
+              {{- else }}
+              value: {{ printf "http://%s-docling-serve:5001" (include "arcor.fullname" .) | quote }}
+              {{- end }}
+            - name: ARCOR_AI_LAYOUT_PARSING_MAXCONCURRENCY
+              value: {{ .Values.config.ai.layoutParsingMaxConcurrency | quote }}
+            - name: ARCOR_AI_VLM_MAXCONCURRENCY
+              value: {{ .Values.config.ai.vlmMaxConcurrency | quote }}
+            # Concurrency
+            - name: ARCOR_JOB_MAXCONCURRENCY
+              value: {{ .Values.config.job.maxConcurrency | quote }}
+            - name: ARCOR_JOB_FILECONCURRENCY
+              value: {{ .Values.config.job.fileConcurrency | quote }}
+            # License environment (non-sensitive)
+            - name: ARCOR_LICENSE_KEYGEN_ENVIRONMENT
+              value: {{ .Values.config.license.keygenEnvironment | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ include "arcor.fullname" . }}-arcor-secret
+          securityContext:
+            runAsUser: 0
+            capabilities:
+              add:
+                - DAC_READ_SEARCH
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: storage
+              mountPath: /app/storage
+            - name: licenses
+              mountPath: /app/licenses
+            - name: machine-id
+              mountPath: /etc/machine-id
+              readOnly: true
+            - name: product-uuid
+              mountPath: /sys/class/dmi/id/product_uuid
+              readOnly: true
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ include "arcor.fullname" . }}-storage
+        - name: licenses
+          persistentVolumeClaim:
+            claimName: {{ include "arcor.fullname" . }}-licenses
+        - name: machine-id
+          hostPath:
+            path: /etc/machine-id
+            type: File
+        - name: product-uuid
+          hostPath:
+            path: /sys/class/dmi/id/product_uuid
+            type: File

@@ -1,0 +1,89 @@
+suite: statefulset tests
+templates:
+  - postgres-statefulset.yaml
+values:
+  - ci-values.yaml
+tests:
+  - it: should be a StatefulSet
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - isKind:
+          of: StatefulSet
+
+  - it: should have replicas=1
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+
+  - it: should use postgres:17-alpine image
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: postgres:17-alpine
+
+  - it: should mount postgres-data volume at correct path
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: postgres-data
+            mountPath: /var/lib/postgresql/data
+            subPath: pgdata
+
+  - it: should have volumeClaimTemplate for postgres-data
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].metadata.name
+          value: postgres-data
+
+  - it: should use longhorn storageClassName by default
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.storageClassName
+          value: longhorn
+
+  - it: should use configured storage size
+    set:
+      postgres.auth.password: testpass
+      postgres.storage.size: 20Gi
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.resources.requests.storage
+          value: 20Gi
+
+  - it: should have liveness probe with pg_isready
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          value: pg_isready -U arcor_user
+
+  - it: should have readiness probe
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  - it: should retain PVCs when deleted
+    set:
+      postgres.auth.password: testpass
+    asserts:
+      - equal:
+          path: spec.persistentVolumeClaimRetentionPolicy.whenDeleted
+          value: Retain

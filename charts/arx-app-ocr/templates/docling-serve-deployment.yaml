@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arcor.fullname" . }}-docling-serve
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: docling-serve
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: docling-serve
+  template:
+    metadata:
+      labels:
+        {{- include "arcor.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: docling-serve
+    spec:
+      {{- include "arcor.imagePullSecrets" . | nindent 6 }}
+      containers:
+        - name: docling-serve
+          image: "{{ .Values.docling.image.repository }}:{{ .Values.docling.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.docling.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 5001
+              protocol: TCP
+          env:
+            # Single worker required — multiple workers cause async 404 bug.
+            - name: UVICORN_WORKERS
+              value: "1"
+            - name: DOCLING_DEVICE
+              value: {{ .Values.docling.config.device | quote }}
+          resources:
+            {{- toYaml .Values.docling.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 5

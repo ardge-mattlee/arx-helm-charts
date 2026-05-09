@@ -1,0 +1,111 @@
+{{- if .Values.qwen35.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "arcor.fullname" . }}-qwen35
+  labels:
+    {{- include "arcor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: qwen35
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "arcor.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: qwen35
+  template:
+    metadata:
+      labels:
+        {{- include "arcor.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: qwen35
+    spec:
+      {{- include "arcor.imagePullSecrets" . | nindent 6 }}
+      initContainers:
+        - name: download-model
+          image: alpine:3.21
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              apk add --no-cache wget ca-certificates
+              HF_BASE="https://huggingface.co/{{ .Values.qwen35.model.hfRepo }}/resolve/main"
+              if [ ! -f "/models/{{ .Values.qwen35.model.filename }}" ]; then
+                echo "Downloading {{ .Values.qwen35.model.filename }}..."
+                wget -c -O "/models/{{ .Values.qwen35.model.filename }}" \
+                  "${HF_BASE}/{{ .Values.qwen35.model.filename }}"
+              fi
+              if [ ! -f "/models/{{ .Values.qwen35.model.mmproj }}" ]; then
+                echo "Downloading {{ .Values.qwen35.model.mmproj }}..."
+                wget -c -O "/models/{{ .Values.qwen35.model.mmproj }}" \
+                  "${HF_BASE}/{{ .Values.qwen35.model.mmproj }}"
+              fi
+              echo "Model files ready."
+          resources:
+            requests:
+              cpu: 200m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: model
+              mountPath: /models
+      containers:
+        - name: qwen35
+          image: "{{ .Values.qwen35.image.repository }}:{{ .Values.qwen35.image.tag }}"
+          imagePullPolicy: {{ .Values.qwen35.image.pullPolicy }}
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8080"
+            - -m
+            - /models/{{ .Values.qwen35.model.filename }}
+            - --mmproj
+            - /models/{{ .Values.qwen35.model.mmproj }}
+            - --ctx-size
+            - {{ .Values.qwen35.args.ctxSize | quote }}
+            - --batch-size
+            - {{ .Values.qwen35.args.batchSize | quote }}
+            - --ubatch-size
+            - {{ .Values.qwen35.args.ubatchSize | quote }}
+            - --n-gpu-layers
+            - {{ .Values.qwen35.args.nGpuLayers | quote }}
+            - --cont-batching
+            - --parallel
+            - {{ .Values.qwen35.args.parallel | quote }}
+            - --metrics
+            - --alias
+            - {{ trimSuffix ".gguf" .Values.qwen35.model.filename | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            {{- toYaml .Values.qwen35.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 120
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 10
+          volumeMounts:
+            - name: model
+              mountPath: /models
+      volumes:
+        - name: model
+          persistentVolumeClaim:
+            claimName: {{ include "arcor.fullname" . }}-qwen35-model
+{{- end }}
