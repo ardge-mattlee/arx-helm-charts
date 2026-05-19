@@ -132,7 +132,7 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: ARCOR_AI_VLM_URL
-            value: "http://RELEASE-NAME-qwen35:8080/v1/chat/completions"
+            value: "http://RELEASE-NAME-qwen35:8080/v1"
 
   - it: arcor deployment should auto-derive VLM model name from GGUF filename
     template: arcor-deployment.yaml

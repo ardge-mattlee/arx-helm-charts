@@ -34,12 +34,24 @@ config:
     # layoutParsingUrl: auto-constructed from ppdoclayoutv3 service in same release when empty.
     # Override if ppdoclayoutv3 is deployed externally.
     layoutParsingUrl: ""
-    # vlmUrl: auto-constructed from qwen35 service in same release when empty.
+    # vlmUrl: OpenAI-compatible base URL of the markdown-enhancement (large) VLM.
+    # Auto-constructed from qwen35 service in same release when empty.
     # Override if qwen35 is deployed externally (e.g. via AI Core).
+    # NOTE: must be the base URL (e.g. http://host:8080/v1), NOT a full chat
+    # endpoint — arcor appends /models and /chat/completions itself.
     vlmUrl: ""
     # vlmModel: defaults to the llama.cpp GGUF model filename (without extension).
     # Override if using a different VLM backend or model name.
     vlmModel: ""
+    # ocrVlmUrl: OpenAI-compatible base URL of the OCR (small) VLM that
+    # ppdoclayoutv3 calls for layout block parsing. Per-request resolution
+    # introduced in arcor PR #782 — arcor passes this URL to ppdoclayoutv3
+    # on each layout-parsing request instead of relying on the ppdoclayoutv3
+    # container's static env.
+    # Auto-constructed from paddleocr-vl service in same release when empty.
+    ocrVlmUrl: ""
+    # ocrVlmModel: defaults to the paddleocr-vl GGUF model filename (without extension).
+    ocrVlmModel: ""
     # formatGatewayUrl: auto-constructed from docling-serve in same release when empty.
     # Override if using an external docling-serve instance.
     formatGatewayUrl: ""

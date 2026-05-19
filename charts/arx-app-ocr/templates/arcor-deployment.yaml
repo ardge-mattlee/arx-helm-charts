@@ -57,13 +57,25 @@ spec:
               {{- if .Values.config.ai.vlmUrl }}
               value: {{ .Values.config.ai.vlmUrl | quote }}
               {{- else }}
-              value: {{ printf "http://%s-qwen35:8080/v1/chat/completions" (include "arcor.fullname" .) | quote }}
+              value: {{ printf "http://%s-qwen35:8080/v1" (include "arcor.fullname" .) | quote }}
               {{- end }}
             - name: ARCOR_AI_VLM_MODEL
               {{- if .Values.config.ai.vlmModel }}
               value: {{ .Values.config.ai.vlmModel | quote }}
               {{- else }}
               value: {{ .Values.qwen35.model.filename | trimSuffix ".gguf" | quote }}
+              {{- end }}
+            - name: ARCOR_AI_OCR_VLM_URL
+              {{- if .Values.config.ai.ocrVlmUrl }}
+              value: {{ .Values.config.ai.ocrVlmUrl | quote }}
+              {{- else }}
+              value: {{ printf "http://%s-paddleocr-vl:8080/v1" (include "arcor.fullname" .) | quote }}
+              {{- end }}
+            - name: ARCOR_AI_OCR_VLM_MODEL
+              {{- if .Values.config.ai.ocrVlmModel }}
+              value: {{ .Values.config.ai.ocrVlmModel | quote }}
+              {{- else }}
+              value: {{ .Values.paddleocrVl.model.filename | trimSuffix ".gguf" | quote }}
               {{- end }}
             - name: ARCOR_AI_FORMAT_GATEWAY_URL
               {{- if .Values.config.ai.formatGatewayUrl }}
